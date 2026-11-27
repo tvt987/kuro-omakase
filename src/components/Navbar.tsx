@@ -266,12 +266,29 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
 
           <a
+            href="#pairing-lab"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition-colors hover:opacity-75"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-vermilion)' }}>
+              03
+            </span>
+            <span>{t.nav.pairingLab}</span>
+          </a>
+
+          <span
+            className="hidden h-3 w-px sm:inline-block"
+            style={{ backgroundColor: 'var(--border-hairline)' }}
+            aria-hidden="true"
+          />
+
+          <a
             href="#checkout"
             className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition-colors hover:opacity-75"
             style={{ color: 'var(--text-primary)' }}
           >
             <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-hinoki)' }}>
-              03
+              04
             </span>
             <span>{t.nav.checkout}</span>
           </a>
@@ -288,7 +305,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             style={{ color: 'var(--text-primary)' }}
           >
             <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-hinoki)' }}>
-              04
+              05
             </span>
             <span>{t.nav.invitations}</span>
             {reservationCount > 0 && (

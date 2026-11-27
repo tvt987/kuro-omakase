@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   evaluateCourseForDietary,
   type CourseId,
   type DietaryTag,
   type PairingId,
 } from './engines/menu';
+import { mergeLabNoteIntoGuestNotes } from './engines/pairingAllergenEngine';
 import { calculateReservationPricing, type CurrencyCode } from './engines/pricing';
 import {
   deleteReservation,
@@ -27,18 +28,56 @@ import {
   type SeatingWaveId,
 } from './engines/seating';
 import { TRANSLATIONS, type Lang } from './i18n/translations';
-import { CheckoutSection } from './components/CheckoutSection';
-import { FloorplanSection } from './components/FloorplanSection';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
-import { InvitationModal } from './components/InvitationModal';
-import { InvitationsVaultSection } from './components/InvitationsVaultSection';
-import { MenuSection } from './components/MenuSection';
 import { Navbar } from './components/Navbar';
+
+const FloorplanSection = lazy(() =>
+  import('./components/FloorplanSection').then((mod) => ({ default: mod.FloorplanSection }))
+);
+const MenuSection = lazy(() =>
+  import('./components/MenuSection').then((mod) => ({ default: mod.MenuSection }))
+);
+const PairingAllergenLab = lazy(() =>
+  import('./components/PairingAllergenLab').then((mod) => ({ default: mod.PairingAllergenLab }))
+);
+const CheckoutSection = lazy(() =>
+  import('./components/CheckoutSection').then((mod) => ({ default: mod.CheckoutSection }))
+);
+const InvitationsVaultSection = lazy(() =>
+  import('./components/InvitationsVaultSection').then((mod) => ({
+    default: mod.InvitationsVaultSection,
+  }))
+);
+const InvitationModal = lazy(() =>
+  import('./components/InvitationModal').then((mod) => ({ default: mod.InvitationModal }))
+);
 
 const THEME_STORAGE_KEY = 'kuro_omakase_theme_v2';
 const LANG_STORAGE_KEY = 'kuro_omakase_lang_v1';
 const CURRENCY_STORAGE_KEY = 'kuro_omakase_currency_v1';
+
+const WashiSectionFallback: React.FC<{ id: string; label: string }> = ({ id, label }) => (
+  <section id={id} aria-busy="true" className="no-print tatami-rule py-14">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="washi-card flex items-center justify-between p-6">
+        <span
+          className="font-mono-num text-[11px] font-semibold tracking-[0.16em] uppercase"
+          style={{ color: 'var(--accent-hinoki-deep)' }}
+        >
+          {label}
+        </span>
+        <span
+          className="font-jp-serif text-xs"
+          style={{ color: 'var(--text-muted)' }}
+          aria-hidden="true"
+        >
+          準備中
+        </span>
+      </div>
+    </div>
+  </section>
+);
 
 function readStoredValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -200,11 +239,9 @@ export const App: React.FC = () => {
       }
 
       const next = [...cleaned, seatId];
-      // Sort counter seats sequentially by order for clean display
       const orderMap = new Map(COUNTER_SEATS.map((s) => [s.id, s.order]));
       next.sort((a, b) => (orderMap.get(a) ?? 99) - (orderMap.get(b) ?? 99));
 
-      // If user already had partySize seats selected, shift selection cleanly to start fresh
       if (cleaned.length >= partySize) {
         return [seatId];
       }
@@ -228,6 +265,19 @@ export const App: React.FC = () => {
     setDietaryFilters((prev) =>
       prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
     );
+  };
+
+  const handleAttachLabToReservation = (payload: {
+    constraints: DietaryTag[];
+    checkoutPairingId: PairingId;
+    attachmentNote: string;
+  }) => {
+    setDietaryFilters(payload.constraints);
+    setPairingId(payload.checkoutPairingId);
+    setGuest((prev) => ({
+      ...prev,
+      notes: mergeLabNoteIntoGuestNotes(prev.notes, payload.attachmentNote),
+    }));
   };
 
   const handleSubmitBooking = () => {
@@ -260,7 +310,6 @@ export const App: React.FC = () => {
     setActiveInvitation(record);
     setDraftBookingCode(generateBookingCode(selectedDate));
 
-    // Immediately re-evaluate remaining open seats for the current wave
     syncSeatsForSlot(selectedDate, selectedWave, partySize, false, updated);
   };
 
@@ -292,79 +341,102 @@ export const App: React.FC = () => {
           selectedWaveLabel={`${selectedDate} · ${activeWave.startTime}`}
         />
 
-        <FloorplanSection
-          t={t}
-          lang={lang}
-          upcomingDates={upcomingDates}
-          selectedDate={selectedDate}
-          onSelectDate={handleSelectDate}
-          selectedWave={selectedWave}
-          onSelectWave={handleSelectWave}
-          partySize={partySize}
-          onPartySizeChange={handlePartySizeChange}
-          selectedSeatIds={selectedSeatIds}
-          occupiedSeatIds={occupiedSeatIds}
-          validation={seatValidation}
-          savedReservations={reservations}
-          onToggleSeat={handleToggleSeat}
-          onAutoPick={handleAutoPick}
-          onClearSeats={() => setSelectedSeatIds([])}
-          onQuickAdjustPartyForTatami={handleQuickAdjustPartyForTatami}
-        />
+        <Suspense fallback={<WashiSectionFallback id="floorplan" label={t.nav.floorplan} />}>
+          <FloorplanSection
+            t={t}
+            lang={lang}
+            upcomingDates={upcomingDates}
+            selectedDate={selectedDate}
+            onSelectDate={handleSelectDate}
+            selectedWave={selectedWave}
+            onSelectWave={handleSelectWave}
+            partySize={partySize}
+            onPartySizeChange={handlePartySizeChange}
+            selectedSeatIds={selectedSeatIds}
+            occupiedSeatIds={occupiedSeatIds}
+            validation={seatValidation}
+            savedReservations={reservations}
+            onToggleSeat={handleToggleSeat}
+            onAutoPick={handleAutoPick}
+            onClearSeats={() => setSelectedSeatIds([])}
+            onQuickAdjustPartyForTatami={handleQuickAdjustPartyForTatami}
+          />
+        </Suspense>
 
-        <MenuSection
-          t={t}
-          lang={lang}
-          currency={currency}
-          selectedCourseId={courseId}
-          onSelectCourse={setCourseId}
-          selectedPairingId={pairingId}
-          onSelectPairing={setPairingId}
-          dietaryFilters={dietaryFilters}
-          onToggleDietary={handleToggleDietary}
-          onClearDietary={() => setDietaryFilters([])}
-          dietaryEvaluation={dietaryEvaluation}
-        />
+        <Suspense fallback={<WashiSectionFallback id="menus" label={t.nav.menus} />}>
+          <MenuSection
+            t={t}
+            lang={lang}
+            currency={currency}
+            selectedCourseId={courseId}
+            onSelectCourse={setCourseId}
+            selectedPairingId={pairingId}
+            onSelectPairing={setPairingId}
+            dietaryFilters={dietaryFilters}
+            onToggleDietary={handleToggleDietary}
+            onClearDietary={() => setDietaryFilters([])}
+            dietaryEvaluation={dietaryEvaluation}
+          />
+        </Suspense>
 
-        <CheckoutSection
-          t={t}
-          lang={lang}
-          currency={currency}
-          selectedDate={selectedDate}
-          selectedWave={selectedWave}
-          selectedSeatIds={selectedSeatIds}
-          partySize={partySize}
-          seatValidation={seatValidation}
-          courseId={courseId}
-          pairingId={pairingId}
-          dietaryFilters={dietaryFilters}
-          pricing={pricing}
-          draftBookingCode={draftBookingCode}
-          guest={guest}
-          onGuestChange={setGuest}
-          onSubmitBooking={handleSubmitBooking}
-        />
+        <Suspense fallback={<WashiSectionFallback id="pairing-lab" label={t.nav.pairingLab} />}>
+          <PairingAllergenLab
+            t={t}
+            lang={lang}
+            currency={currency}
+            partySize={partySize}
+            dietaryFilters={dietaryFilters}
+            onToggleDietary={handleToggleDietary}
+            onClearDietary={() => setDietaryFilters([])}
+            onAttachToReservation={handleAttachLabToReservation}
+          />
+        </Suspense>
 
-        <InvitationsVaultSection
-          t={t}
-          lang={lang}
-          currency={currency}
-          reservations={reservations}
-          onOpenInvitation={setActiveInvitation}
-          onReleaseReservation={handleReleaseReservation}
-        />
+        <Suspense fallback={<WashiSectionFallback id="checkout" label={t.nav.checkout} />}>
+          <CheckoutSection
+            t={t}
+            lang={lang}
+            currency={currency}
+            selectedDate={selectedDate}
+            selectedWave={selectedWave}
+            selectedSeatIds={selectedSeatIds}
+            partySize={partySize}
+            seatValidation={seatValidation}
+            courseId={courseId}
+            pairingId={pairingId}
+            dietaryFilters={dietaryFilters}
+            pricing={pricing}
+            draftBookingCode={draftBookingCode}
+            guest={guest}
+            onGuestChange={setGuest}
+            onSubmitBooking={handleSubmitBooking}
+          />
+        </Suspense>
+
+        <Suspense fallback={<WashiSectionFallback id="invitations" label={t.nav.invitations} />}>
+          <InvitationsVaultSection
+            t={t}
+            lang={lang}
+            currency={currency}
+            reservations={reservations}
+            onOpenInvitation={setActiveInvitation}
+            onReleaseReservation={handleReleaseReservation}
+          />
+        </Suspense>
       </main>
 
       <Footer t={t} />
 
       {activeInvitation && (
-        <InvitationModal
-          reservation={activeInvitation}
-          t={t}
-          lang={lang}
-          currency={currency}
-          onClose={() => setActiveInvitation(null)}
-        />
+        <Suspense fallback={null}>
+          <InvitationModal
+            reservation={activeInvitation}
+            t={t}
+            lang={lang}
+            currency={currency}
+            onClose={() => setActiveInvitation(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

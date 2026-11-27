@@ -1,7 +1,7 @@
 {
   "name": "kuro-omakase",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "Kuro Omakase — Michelin-grade Japanese fine dining & interactive 14-seat Hinoki sushi counter reservation platform",
   "scripts": {

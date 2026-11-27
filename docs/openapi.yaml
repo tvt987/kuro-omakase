@@ -1,0 +1,556 @@
+openapi: 3.1.0
+info:
+  title: Kuro Omakase v2.0 — Hinoki Counter & Seasonal Kaiseki API
+  version: 2.0.0
+  summary: 14-seat L-shaped Kiso Hinoki anti-orphan reservation allocator, atomic idempotency lock, and 18-course allergen & pairing customization engine.
+  contact:
+    name: TVT Studio Architecture
+    url: https://github.com/tvt987/kuro-omakase
+servers:
+  - url: http://localhost:5080
+    description: Local .NET 10 API runtime / Docker Compose API
+  - url: http://localhost:8080
+    description: Nginx Reverse Proxy (Docker Compose Web Gateway)
+tags:
+  - name: System
+    description: Health & operational telemetry
+  - name: Counter
+    description: 14-seat L-shaped Hinoki counter layout & seating-window availability
+  - name: Menu
+    description: 18-course seasonal omakase allergen substitution & pairing flight pricing
+  - name: Reservations
+    description: Contiguous anti-orphan Hinoki seat locking with atomic idempotency
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Service health probe
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, version, counterSeats, seatingWindows, utcTimestamp]
+                properties:
+                  status:
+                    type: string
+                    const: healthy
+                  service:
+                    type: string
+                    example: kuro-omakase-api
+                  version:
+                    type: string
+                    example: 2.0.0
+                  counterSeats:
+                    type: integer
+                    const: 14
+                  seatingWindows:
+                    type: array
+                    items:
+                      type: string
+                    example: ['18:00 First Seating', '20:45 Second Seating']
+                  utcTimestamp:
+                    type: string
+                    format: date-time
+
+  /api/v1/counter/layout:
+    get:
+      tags: [Counter]
+      summary: Retrieve 14-seat L-shaped Hinoki counter layout and live seating window availability
+      operationId: getCounterLayout
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: ISO dining date (YYYY-MM-DD). Defaults to current UTC date.
+          schema:
+            type: string
+            format: date
+            example: '2026-12-05'
+        - name: seatingWindow
+          in: query
+          required: false
+          description: Optional seating window filter (`first-1800`, `second-2045`, `18:00 First Seating`, or `20:45 Second Seating`).
+          schema:
+            type: string
+            enum: ['first-1800', 'second-2045', '18:00 First Seating', '20:45 Second Seating']
+      responses:
+        '200':
+          description: 14-seat Hinoki counter availability across seating windows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterLayoutResponse'
+        '400':
+          description: Invalid date or seatingWindow query parameter
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/menu/customize:
+    post:
+      tags: [Menu]
+      summary: Resolve 18-course seasonal omakase allergen substitutions, flavor arc & pairing pricing
+      operationId: customizeMenu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuCustomizeRequest'
+      responses:
+        '200':
+          description: Deterministically resolved 18-course seasonal omakase progression and pairing telemetry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCustomizeResponse'
+        '400':
+          description: Invalid guestCount, allergen token, or pairingTier
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/reservations/book:
+    post:
+      tags: [Reservations]
+      summary: Atomically allocate contiguous anti-orphan Hinoki seats with mandatory Idempotency-Key
+      operationId: bookReservation
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique idempotency token. Replaying with identical payload returns 200 OK; reusing with a different payload returns 409 Conflict.
+          schema:
+            type: string
+            minLength: 1
+            example: kuro-20261205-guest-7c92a
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookReservationRequest'
+      responses:
+        '201':
+          description: Hinoki seats atomically locked and reservation created
+          headers:
+            Location:
+              description: URI of the created reservation confirmation resource
+              schema:
+                type: string
+                example: /api/v1/reservations/KURO-20261205-0001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationConfirmationDto'
+        '200':
+          description: Idempotent replay of previously committed booking for identical Idempotency-Key and payload
+          headers:
+            X-Idempotency-Replayed:
+              description: Indicates an idempotent replay response
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationConfirmationDto'
+        '400':
+          description: Missing Idempotency-Key, invalid date/window, incomplete guest info, or non-contiguous explicit seats
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Occupied seat clash, over-capacity, orphan-creating explicit selection (with suggestedSeatIds), or Idempotency-Key payload mismatch
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ConflictProblemDetails'
+
+  /api/v1/reservations/{confirmationCode}:
+    get:
+      tags: [Reservations]
+      summary: Retrieve a confirmed Hinoki counter reservation by confirmation code
+      operationId: getReservationByCode
+      parameters:
+        - name: confirmationCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: KURO-20261205-0001
+      responses:
+        '200':
+          description: Confirmed Hinoki counter reservation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationConfirmationDto'
+        '404':
+          description: Confirmation code not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+components:
+  schemas:
+    AllergenTag:
+      type: string
+      enum: [shellfish, raw_fish, gluten, alcohol_free]
+
+    PairingTierId:
+      type: string
+      enum: [junmai_daiginjo, vintage_burgundy_hybrid, kyoto_tea_flight]
+
+    SeatAvailabilityDto:
+      type: object
+      required: [seatId, order, wing, chefProximityScore, sightlineNote, isOccupied]
+      properties:
+        seatId:
+          type: string
+          pattern: '^S(0[1-9]|1[0-4])$'
+        order:
+          type: integer
+          minimum: 1
+          maximum: 14
+        wing:
+          type: string
+        chefProximityScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        sightlineNote:
+          type: string
+        isOccupied:
+          type: boolean
+
+    SeatingWindowAvailabilityDto:
+      type: object
+      required: [windowId, displayName, startTime, endTime, totalSeats, availableCount, occupiedCount, availableSeatIds, occupiedSeatIds, seats]
+      properties:
+        windowId:
+          type: string
+          enum: [first-1800, second-2045]
+        displayName:
+          type: string
+          enum: ['18:00 First Seating', '20:45 Second Seating']
+        startTime:
+          type: string
+        endTime:
+          type: string
+        totalSeats:
+          type: integer
+          const: 14
+        availableCount:
+          type: integer
+        occupiedCount:
+          type: integer
+        availableSeatIds:
+          type: array
+          items:
+            type: string
+        occupiedSeatIds:
+          type: array
+          items:
+            type: string
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatAvailabilityDto'
+
+    CounterLayoutResponse:
+      type: object
+      required: [diningDate, totalCounterSeats, counterArchitecture, seatingWindows]
+      properties:
+        diningDate:
+          type: string
+          format: date
+        totalCounterSeats:
+          type: integer
+          const: 14
+        counterArchitecture:
+          type: string
+        seatingWindows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatingWindowAvailabilityDto'
+
+    FlavorVector:
+      type: object
+      required: [umami, acidity, richness]
+      properties:
+        umami:
+          type: integer
+          minimum: 0
+          maximum: 100
+        acidity:
+          type: integer
+          minimum: 0
+          maximum: 100
+        richness:
+          type: integer
+          minimum: 0
+          maximum: 100
+
+    MenuCustomizeRequest:
+      type: object
+      required: [guestCount]
+      properties:
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 14
+        allergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergenTag'
+        pairingTier:
+          $ref: '#/components/schemas/PairingTierId'
+
+    ResolvedCourseDto:
+      type: object
+      required: [order, courseId, category, originalDish, originalProvenance, servedDish, servedProvenance, isSubstituted, triggeredAllergens, residualAllergens, adaptationNote, servedFlavor, pairedPourName, pairedPourAbvPercent]
+      properties:
+        order:
+          type: integer
+          minimum: 1
+          maximum: 18
+        courseId:
+          type: string
+        category:
+          type: string
+        originalDish:
+          type: string
+        originalProvenance:
+          type: string
+        servedDish:
+          type: string
+        servedProvenance:
+          type: string
+        isSubstituted:
+          type: boolean
+        triggeredAllergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergenTag'
+        residualAllergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergenTag'
+        adaptationNote:
+          type: string
+        servedFlavor:
+          $ref: '#/components/schemas/FlavorVector'
+        pairedPourName:
+          type: string
+        pairedPourAbvPercent:
+          type: number
+
+    NutritionAndAbvSummaryDto:
+      type: object
+      required: [isZeroProof, alcoholSafetyOverrideApplied, averageAbvPercent, peakAbvPercent, standardDrinksPerGuest, totalPourVolumeMlPerGuest, caffeineMgPerGuest]
+      properties:
+        isZeroProof:
+          type: boolean
+        alcoholSafetyOverrideApplied:
+          type: boolean
+        averageAbvPercent:
+          type: number
+        peakAbvPercent:
+          type: number
+        standardDrinksPerGuest:
+          type: number
+        totalPourVolumeMlPerGuest:
+          type: integer
+        caffeineMgPerGuest:
+          type: integer
+
+    FlavorArcSummaryDto:
+      type: object
+      required: [averageUmami, averageAcidity, averageRichness, peakUmamiCourseOrder, peakAcidityCourseOrder, peakRichnessCourseOrder, harmonicBalanceScore]
+      properties:
+        averageUmami:
+          type: number
+        averageAcidity:
+          type: number
+        averageRichness:
+          type: number
+        peakUmamiCourseOrder:
+          type: integer
+        peakAcidityCourseOrder:
+          type: integer
+        peakRichnessCourseOrder:
+          type: integer
+        harmonicBalanceScore:
+          type: number
+
+    PairingPricingDto:
+      type: object
+      required: [guestCount, coursePerGuestVnd, pairingPerGuestVnd, courseSubtotalVnd, pairingSubtotalVnd, serviceChargeVnd, vatVnd, grandTotalVnd, grandTotalUsd, deposit30PercentVnd, deposit30PercentUsd, balanceAtTableVnd]
+      properties:
+        guestCount:
+          type: integer
+        coursePerGuestVnd:
+          type: integer
+        pairingPerGuestVnd:
+          type: integer
+        courseSubtotalVnd:
+          type: integer
+        pairingSubtotalVnd:
+          type: integer
+        serviceChargeVnd:
+          type: integer
+        vatVnd:
+          type: integer
+        grandTotalVnd:
+          type: integer
+        grandTotalUsd:
+          type: number
+        deposit30PercentVnd:
+          type: integer
+        deposit30PercentUsd:
+          type: number
+        balanceAtTableVnd:
+          type: integer
+
+    MenuCustomizeResponse:
+      type: object
+      required: [requestedPairingTier, effectivePairingTier, effectivePairingName, activeAllergens, totalCourses, originalCoursesCount, substitutedCoursesCount, nutritionAndAbv, flavorArc, pricing, courses]
+      properties:
+        requestedPairingTier:
+          $ref: '#/components/schemas/PairingTierId'
+        effectivePairingTier:
+          $ref: '#/components/schemas/PairingTierId'
+        effectivePairingName:
+          type: string
+        activeAllergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergenTag'
+        totalCourses:
+          type: integer
+          const: 18
+        originalCoursesCount:
+          type: integer
+        substitutedCoursesCount:
+          type: integer
+        nutritionAndAbv:
+          $ref: '#/components/schemas/NutritionAndAbvSummaryDto'
+        flavorArc:
+          $ref: '#/components/schemas/FlavorArcSummaryDto'
+        pricing:
+          $ref: '#/components/schemas/PairingPricingDto'
+        courses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCourseDto'
+
+    BookReservationRequest:
+      type: object
+      required: [diningDate, seatingWindow, partySize, guestName, guestEmail, guestPhone]
+      properties:
+        diningDate:
+          type: string
+          format: date
+        seatingWindow:
+          type: string
+          enum: ['first-1800', 'second-2045', '18:00 First Seating', '20:45 Second Seating']
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 6
+        preferredSeatIds:
+          type: array
+          nullable: true
+          items:
+            type: string
+            pattern: '^S(0[1-9]|1[0-4])$'
+        guestName:
+          type: string
+          minLength: 2
+        guestEmail:
+          type: string
+          format: email
+        guestPhone:
+          type: string
+          minLength: 7
+        allergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergenTag'
+        pairingTier:
+          $ref: '#/components/schemas/PairingTierId'
+        notes:
+          type: string
+          nullable: true
+
+    ReservationConfirmationDto:
+      type: object
+      required: [confirmationCode, diningDate, seatingWindowId, seatingWindowLabel, partySize, assignedSeatIds, averageChefProximityScore, orphanGapAvoided, guestName, guestEmail, guestPhone, notes, menuCustomization, createdAtUtc]
+      properties:
+        confirmationCode:
+          type: string
+          example: KURO-20261205-0001
+        diningDate:
+          type: string
+          format: date
+        seatingWindowId:
+          type: string
+        seatingWindowLabel:
+          type: string
+        partySize:
+          type: integer
+        assignedSeatIds:
+          type: array
+          items:
+            type: string
+        averageChefProximityScore:
+          type: integer
+        orphanGapAvoided:
+          type: boolean
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        guestPhone:
+          type: string
+        notes:
+          type: string
+        menuCustomization:
+          $ref: '#/components/schemas/MenuCustomizeResponse'
+        createdAtUtc:
+          type: string
+          format: date-time
+
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+    ConflictProblemDetails:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          properties:
+            suggestedSeatIds:
+              type: array
+              items:
+                type: string

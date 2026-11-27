@@ -8,6 +8,7 @@ export interface Translations {
   nav: {
     floorplan: string;
     menus: string;
+    pairingLab: string;
     checkout: string;
     invitations: string;
   };
@@ -94,6 +95,42 @@ export interface Translations {
     alcoholTag: string;
     complimentary: string;
   };
+  pairingLab: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    constraintsTitle: string;
+    resetConstraints: string;
+    tiersTitle: string;
+    safetyLockTitle: string;
+    safetyLockBody: string;
+    metricFlightTotal: string;
+    metricAbvProfile: string;
+    metricCaffeineProfile: string;
+    metricHarmonicBalance: string;
+    zeroProofLabel: string;
+    standardDrinksUnit: string;
+    caffeineUnit: string;
+    noCaffeineLabel: string;
+    flavorArcTitle: string;
+    flavorArcHint: string;
+    legendUmami: string;
+    legendAcidity: string;
+    legendRichness: string;
+    legendSubstituted: string;
+    inspectorCourseLabel: string;
+    inspectorOriginalCatch: string;
+    inspectorChefSub: string;
+    inspectorOriginalSafe: string;
+    inspectorPairedPour: string;
+    inspectorParityLabel: string;
+    ledgerAllTab: string;
+    ledgerSubOnlyTab: string;
+    attachButton: string;
+    attachedSuccess: string;
+    jumpToCheckout: string;
+    attachPreviewLabel: string;
+  };
   checkout: {
     eyebrow: string;
     title: string;
@@ -179,6 +216,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     nav: {
       floorplan: 'Hinoki Counter',
       menus: 'Tasting Menus',
+      pairingLab: 'Pairing & Allergen Lab',
       checkout: 'Deposit & Reserve',
       invitations: 'Invitations',
     },
@@ -282,6 +320,44 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       alcoholTag: 'Vintage & Sake',
       complimentary: 'Complimentary',
     },
+    pairingLab: {
+      eyebrow: 'STEP 02B · SOMMELIER & 18-COURSE ALLERGEN LAB',
+      title: 'Seasonal Sake/Tea Pairing Flight & Allergen Substitution Lab',
+      subtitle:
+        'Simulate exact Toyosu & Kyushu equivalent-value chef substitutions across our 18-course seasonal omakase, inspect the live umami-acidity-richness arc, and attach your dietary & pairing protocol directly to your Hinoki seat lock.',
+      constraintsTitle: 'Dietary & Allergen Protocol Toggles',
+      resetConstraints: 'Reset Protocols',
+      tiersTitle: 'Select Pairing Flight Tier',
+      safetyLockTitle: '0.0% ABV Sommelier Safety Lock Active',
+      safetyLockBody:
+        'Alcohol-Free Artisanal Tea protocol automatically switched your flight to the Kyoto Single-Estate Cold-Brew Tea Flight (strictly 0.0% ABV across all 6 infusions).',
+      metricFlightTotal: 'Flight Pricing (Per Guest · Party)',
+      metricAbvProfile: 'Alcohol & Pour Profile',
+      metricCaffeineProfile: 'Tea Caffeine & L-Theanine',
+      metricHarmonicBalance: '18-Course Flavor Arc Fidelity',
+      zeroProofLabel: '0.0% ABV · Zero-Proof',
+      standardDrinksUnit: 'std drinks / guest',
+      caffeineUnit: 'mg caffeine / guest',
+      noCaffeineLabel: '0 mg caffeine (Sake / Wine)',
+      flavorArcTitle: 'Interactive 18-Course Umami · Acidity · Richness Arc',
+      flavorArcHint: 'Click any course node (01–18) to inspect substitution & sommelier pour',
+      legendUmami: 'Umami',
+      legendAcidity: 'Acidity',
+      legendRichness: 'Richness',
+      legendSubstituted: 'Substituted Course',
+      inspectorCourseLabel: 'Course Inspection',
+      inspectorOriginalCatch: 'Original Toyosu / Kyushu Catch',
+      inspectorChefSub: 'Chef Seasonal Substitution (100% Parity)',
+      inspectorOriginalSafe: 'Original Course Preserved · Safe',
+      inspectorPairedPour: 'Paired Sommelier Pour',
+      inspectorParityLabel: 'Value Parity',
+      ledgerAllTab: 'All 18 Courses',
+      ledgerSubOnlyTab: 'Substituted Only',
+      attachButton: 'Attach Dietary & Pairing Notes to Hinoki Reservation',
+      attachedSuccess: 'Dietary protocol & pairing flight synced to your Hinoki Reservation Folio.',
+      jumpToCheckout: 'Review in Deposit Checkout',
+      attachPreviewLabel: 'Protocol Line Appended to Kitchen & Sommelier Notes',
+    },
     checkout: {
       eyebrow: 'STEP 03 · DEPOSIT & VIP ISSUANCE',
       title: 'Table Deposit Checkout & Instant VietQR',
@@ -373,6 +449,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     nav: {
       floorplan: 'Quầy Hinoki',
       menus: 'Thực Đơn Mùa',
+      pairingLab: 'Phòng Thử Rượu & Dị Ứng',
       checkout: 'Đặt Cọc 30%',
       invitations: 'Thiệp Mời VIP',
     },
@@ -475,6 +552,44 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       zeroAlcoholTag: 'Không Cồn',
       alcoholTag: 'Sake & Rượu Vang',
       complimentary: 'Miễn Phí',
+    },
+    pairingLab: {
+      eyebrow: 'BƯỚC 02B · PHÒNG THỬ RƯỢU & THAY THẾ 18 MÓN',
+      title: 'Phòng Thử Sake / Trà Đạo & Chuyển Đổi Dị Ứng 18 Món',
+      subtitle:
+        'Mô phỏng chính xác món thay thế đồng giá trị từ đấu giá Toyosu & Kyushu qua hành trình 18 món theo mùa, theo dõi đường cong Umami – Độ Chua – Độ Béo trực quan và đính kèm ngay vào đơn đặt ghế Hinoki.',
+      constraintsTitle: 'Bộ Lọc Chế Độ Ăn & Dị Ứng Nguyên Liệu',
+      resetConstraints: 'Xóa Lựa Chọn',
+      tiersTitle: 'Chọn Hạng Hành Trình Đồ Uống',
+      safetyLockTitle: 'Đã Kích Hoạt Khóa An Toàn 0.0% Cồn',
+      safetyLockBody:
+        'Chế độ Không Cồn đã tự động chuyển gói đồ uống sang Hành Trình Trà Lạnh Đơn Vườn Kyoto (cam kết 0.0% ABV tuyệt đối trên cả 6 phẩm trà).',
+      metricFlightTotal: 'Chi Phí Ghép Cặp (1 Khách · Cả Bàn)',
+      metricAbvProfile: 'Nồng Độ Cồn & Định Lượng',
+      metricCaffeineProfile: 'Hàm Lượng Caffeine & Trà Đạo',
+      metricHarmonicBalance: 'Độ Cân Bằng Đường Cong 18 Món',
+      zeroProofLabel: '0.0% ABV · Không Cồn',
+      standardDrinksUnit: 'đơn vị cồn / khách',
+      caffeineUnit: 'mg caffeine / khách',
+      noCaffeineLabel: '0 mg caffeine (Sake / Vang)',
+      flavorArcTitle: 'Biểu Đồ Đường Cong Hương Vị 18 Món (Umami · Chua · Béo)',
+      flavorArcHint: 'Chạm vào bất kỳ nút món nào (01–18) để xem chi tiết thay thế & ly ghép cặp',
+      legendUmami: 'Umami',
+      legendAcidity: 'Độ Chua',
+      legendRichness: 'Độ Béo',
+      legendSubstituted: 'Món Đã Thay Thế',
+      inspectorCourseLabel: 'Chi Tiết Món Đang Xem',
+      inspectorOriginalCatch: 'Nguyên Liệu Gốc Toyosu / Kyushu',
+      inspectorChefSub: 'Món Thay Thế Bếp Trưởng (Đồng Giá Trị 100%)',
+      inspectorOriginalSafe: 'Giữ Nguyên Bản · An Toàn Tuyệt Đối',
+      inspectorPairedPour: 'Ly Đồ Uống Ghép Cặp',
+      inspectorParityLabel: 'Bảo Toàn Giá Trị',
+      ledgerAllTab: 'Đủ 18 Món',
+      ledgerSubOnlyTab: 'Chỉ Món Thay Thế',
+      attachButton: 'Đính Kèm Ghi Chú Dị Ứng & Đồ Uống Vào Đơn Hinoki',
+      attachedSuccess: 'Đã đồng bộ chế độ dị ứng và hành trình đồ uống vào Chi Tiết Đặt Chỗ Hinoki.',
+      jumpToCheckout: 'Xem Tại Mục Đặt Cọc',
+      attachPreviewLabel: 'Dòng Chỉ Định Bếp & Sommelier Sẽ Được Đính Kèm',
     },
     checkout: {
       eyebrow: 'BƯỚC 03 · ĐẶT CỌC & PHÁT HÀNH THIỆP VIP',

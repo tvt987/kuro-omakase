@@ -3,3 +3,9 @@ dist
 .DS_Store
 *.local
 .env
+backend/**/bin/
+backend/**/obj/
+backend/TestResults/
+*.user
+*.suo
+.vs/

@@ -1,0 +1,73 @@
+name: kuro-omakase-v2
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=kuro_omakase;Username=kuro;Password=${KURO_DB_PASSWORD:-kuro_dev_pass}"
+      ConnectionStrings__Redis: "redis:6379"
+      KuroOmakase__AllowedCorsOrigins__0: "http://localhost:8080"
+      KuroOmakase__AllowedCorsOrigins__1: "http://localhost:5173"
+      KuroOmakase__AllowedCorsOrigins__2: "https://tvt987.github.io"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kuro_omakase
+      POSTGRES_USER: kuro
+      POSTGRES_PASSWORD: ${KURO_DB_PASSWORD:-kuro_dev_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kuro_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuro -d kuro_omakase"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - kuro_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  kuro_pgdata:
+  kuro_redisdata:
