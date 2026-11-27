@@ -45,125 +45,150 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
   return (
     <section
       id="menus"
-      className="no-print border-b py-14 sm:py-16"
-      style={{ borderColor: 'var(--border-hairline)' }}
+      className="no-print tatami-rule py-16 sm:py-22"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Heading */}
-        <div className="mb-8 max-w-3xl space-y-2">
+        {/* Editorial Chapter Heading */}
+        <div className="mb-10 flex items-start gap-4">
           <div
-            className="font-mono-num text-[11px] font-semibold tracking-[0.2em] uppercase"
-            style={{ color: 'var(--accent-gold)' }}
+            aria-hidden="true"
+            className="hanko-stamp font-jp-serif mt-1 hidden h-10 w-10 shrink-0 items-center justify-center text-base font-semibold sm:flex"
           >
-            {t.menus.eyebrow}
+            弐
           </div>
-          <h2
-            className="font-serif-display text-3xl font-semibold tracking-tight sm:text-4xl"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {t.menus.title}
-          </h2>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            {t.menus.subtitle}
-          </p>
+          <div className="max-w-3xl space-y-2">
+            <div
+              className="font-mono-num text-[10px] font-semibold tracking-[0.22em] uppercase"
+              style={{ color: 'var(--accent-hinoki-deep)' }}
+            >
+              {t.menus.eyebrow}
+            </div>
+            <h2
+              className="font-serif-display text-3xl font-medium tracking-tight sm:text-4xl"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {t.menus.title}
+            </h2>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {t.menus.subtitle}
+            </p>
+          </div>
         </div>
 
-        {/* 3 Seasonal Tasting Course Cards */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {/* 3 Seasonal Tasting Course Gallery Folios */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {TASTING_COURSES.map((course) => {
             const active = course.id === selectedCourseId;
             return (
               <div
                 key={course.id}
-                className="flex flex-col overflow-hidden rounded-2xl border transition-all"
+                className="flex flex-col border transition-all"
                 style={{
                   backgroundColor: 'var(--bg-card)',
-                  borderColor: active ? 'var(--accent-gold)' : 'var(--border-hairline)',
-                  boxShadow: active ? '0 0 0 1px var(--accent-gold), var(--shadow-elevated)' : 'none',
+                  borderColor: active ? 'var(--accent-hinoki)' : 'var(--border-hairline)',
+                  boxShadow: active
+                    ? '0 0 0 1px var(--accent-hinoki), var(--shadow-elevated)'
+                    : 'var(--shadow-paper)',
                 }}
               >
-                {/* Photo Header */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden">
-                  <img
-                    src={course.image}
-                    alt={lang === 'vi' ? course.nameVi : course.nameEn}
-                    className="h-full w-full object-cover"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(11,10,9,0.88) 0%, rgba(11,10,9,0.22) 55%, rgba(11,10,9,0.08) 100%)',
-                    }}
-                  />
-                  <div className="absolute top-3 left-3 flex items-center gap-2">
+                {/* Clean Folio Plate Header Strip */}
+                <div
+                  className="flex items-center justify-between gap-2 border-b px-4 py-3"
+                  style={{ borderColor: 'var(--border-hairline)' }}
+                >
+                  <div className="flex items-center gap-2.5">
                     <span
-                      className="font-serif-display flex h-9 w-9 items-center justify-center rounded-lg border text-lg font-semibold backdrop-blur-md"
-                      style={{
-                        backgroundColor: 'rgba(11,10,9,0.72)',
-                        borderColor: 'rgba(200,162,101,0.55)',
-                        color: '#e0bf87',
-                      }}
+                      className="font-jp-serif flex h-8 w-8 items-center justify-center border text-base font-semibold"
+                      style={
+                        active
+                          ? {
+                              borderColor: 'var(--accent-vermilion)',
+                              backgroundColor: 'var(--accent-vermilion-soft)',
+                              color: 'var(--accent-vermilion)',
+                            }
+                          : {
+                              borderColor: 'var(--border-strong)',
+                              backgroundColor: 'var(--bg-canvas)',
+                              color: 'var(--accent-hinoki-deep)',
+                            }
+                      }
                     >
                       {course.kanji}
                     </span>
-                    {course.featured && (
-                      <span
-                        className="rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase"
-                        style={{
-                          backgroundColor: 'var(--accent-vermilion)',
-                          color: '#ffffff',
-                        }}
-                      >
-                        {t.menus.recommended}
-                      </span>
-                    )}
-                  </div>
-                  <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2">
                     <span
-                      className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: 'rgba(11,10,9,0.78)',
-                        color: '#f4efe6',
-                      }}
+                      className="font-mono-num text-[11px] font-semibold tracking-[0.12em] uppercase"
+                      style={{ color: 'var(--text-secondary)' }}
                     >
                       {course.courseCount} {t.menus.coursesWord}
                     </span>
-                    <div className="text-right">
-                      <span
-                        className="font-mono-num text-lg font-bold"
-                        style={{ color: '#f4efe6' }}
-                      >
-                        {formatMoney(course.priceVnd, currency)}
-                      </span>
-                      <span className="ml-1 text-[11px]" style={{ color: '#d8b888' }}>
-                        {t.menus.perGuest}
-                      </span>
-                    </div>
+                  </div>
+
+                  {course.featured ? (
+                    <span
+                      className="hanko-stamp px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase"
+                    >
+                      {t.menus.recommended}
+                    </span>
+                  ) : (
+                    <span
+                      className="font-mono-num text-[10px] tracking-[0.12em] uppercase"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      SHUN
+                    </span>
+                  )}
+                </div>
+
+                {/* Matted Photograph (Clean gallery print, zero muddying scrim) */}
+                <div className="p-3 pb-0">
+                  <div
+                    className="aspect-[16/10] w-full overflow-hidden border"
+                    style={{ borderColor: 'var(--border-ink)' }}
+                  >
+                    <img
+                      src={course.image}
+                      alt={lang === 'vi' ? course.nameVi : course.nameEn}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                 </div>
 
-                {/* Course Content */}
+                {/* Course Editorial Copy & Pricing */}
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <h3
-                      className="font-serif-display text-2xl font-semibold"
-                      style={{ color: 'var(--text-primary)' }}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3
+                        className="font-serif-display text-2xl font-semibold leading-snug"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {lang === 'vi' ? course.nameVi : course.nameEn}
+                      </h3>
+                    </div>
+
+                    <div
+                      className="mt-2 flex items-baseline gap-1.5 border-b pb-3"
+                      style={{ borderColor: 'var(--border-hairline)' }}
                     >
-                      {lang === 'vi' ? course.nameVi : course.nameEn}
-                    </h3>
+                      <span
+                        className="font-mono-num text-lg font-bold"
+                        style={{ color: 'var(--accent-vermilion)' }}
+                      >
+                        {formatMoney(course.priceVnd, currency)}
+                      </span>
+                      <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {t.menus.perGuest}
+                      </span>
+                    </div>
+
                     <p
-                      className="mt-1.5 text-xs leading-relaxed"
+                      className="mt-3 text-xs leading-relaxed"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {lang === 'vi' ? course.subtitleVi : course.subtitleEn}
                     </p>
                     <p
-                      className="mt-3 border-t pt-3 text-[11px]"
-                      style={{
-                        borderColor: 'var(--border-hairline)',
-                        color: 'var(--text-muted)',
-                      }}
+                      className="mt-3 text-[11px] leading-relaxed italic"
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       {lang === 'vi' ? course.seasonNoteVi : course.seasonNoteEn}
                     </p>
@@ -173,17 +198,17 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     type="button"
                     onClick={() => onSelectCourse(course.id)}
                     aria-pressed={active}
-                    className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold tracking-[0.08em] uppercase transition-colors"
+                    className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 border px-4 py-3 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors"
                     style={
                       active
                         ? {
-                            borderColor: 'var(--accent-gold)',
-                            backgroundColor: 'var(--accent-gold)',
-                            color: 'var(--text-on-accent)',
+                            borderColor: 'var(--accent-sumi)',
+                            backgroundColor: 'var(--accent-sumi)',
+                            color: 'var(--text-on-sumi)',
                           }
                         : {
                             borderColor: 'var(--border-strong)',
-                            backgroundColor: 'var(--bg-elevated)',
+                            backgroundColor: 'var(--bg-canvas)',
                             color: 'var(--text-primary)',
                           }
                     }
@@ -197,14 +222,19 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           })}
         </div>
 
-        {/* Interactive Allergen & Dietary Accommodation Panel */}
-        <div className="kuro-surface mt-8 rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        {/* Interactive Allergen & Kaiseki Oshinagaki Progression Folio */}
+        <div className="washi-card mt-10 p-5 sm:p-8">
+          <div
+            className="flex flex-col justify-between gap-4 border-b pb-5 md:flex-row md:items-center"
+            style={{ borderColor: 'var(--border-hairline)' }}
+          >
             <div className="space-y-1">
               <div className="inline-flex items-center gap-2">
-                <ShieldLeafIcon className="h-4 w-4" />
+                <span style={{ color: 'var(--accent-hinoki-deep)' }}>
+                  <ShieldLeafIcon className="h-4 w-4" />
+                </span>
                 <h3
-                  className="font-serif-display text-2xl font-semibold"
+                  className="font-serif-display text-2xl font-medium sm:text-3xl"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t.menus.dietaryTitle}
@@ -217,11 +247,11 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="font-mono-num rounded-full border px-3 py-1 text-[11px] font-medium"
+                className="font-mono-num border px-3 py-1.5 text-[11px] font-medium"
                 style={{
-                  borderColor: 'var(--accent-jade)',
-                  backgroundColor: 'var(--accent-jade-soft)',
-                  color: 'var(--accent-jade)',
+                  borderColor: 'var(--accent-moss)',
+                  backgroundColor: 'var(--accent-moss-soft)',
+                  color: 'var(--accent-moss)',
                 }}
               >
                 {t.menus.accommodatedSummary(
@@ -234,10 +264,10 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                 <button
                   type="button"
                   onClick={onClearDietary}
-                  className="cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold"
+                  className="cursor-pointer border px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] uppercase"
                   style={{
                     borderColor: 'var(--border-hairline)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-canvas)',
                     color: 'var(--text-secondary)',
                   }}
                 >
@@ -247,8 +277,8 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             </div>
           </div>
 
-          {/* 4 Allergen Toggle Buttons */}
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 4 Allergen Protocol Toggles */}
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {DIETARY_FILTER_META.map((item) => {
               const active = dietaryFilters.includes(item.id);
               return (
@@ -257,34 +287,34 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   type="button"
                   onClick={() => onToggleDietary(item.id)}
                   aria-pressed={active}
-                  className="flex cursor-pointer flex-col items-start rounded-xl border p-3.5 text-left transition-colors"
+                  className="flex cursor-pointer flex-col items-start border p-4 text-left transition-colors"
                   style={
                     active
                       ? {
-                          borderColor: 'var(--accent-gold)',
-                          backgroundColor: 'var(--accent-gold-soft)',
+                          borderColor: 'var(--accent-vermilion)',
+                          backgroundColor: 'var(--accent-vermilion-soft)',
                         }
                       : {
                           borderColor: 'var(--border-hairline)',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-canvas)',
                         }
                   }
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
-                      className="text-xs font-semibold"
+                      className="text-xs font-semibold tracking-[0.04em]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {lang === 'vi' ? item.labelVi : item.labelEn}
                     </span>
                     <span
-                      className="flex h-5 w-5 items-center justify-center rounded-full border"
+                      className="flex h-5 w-5 shrink-0 items-center justify-center border"
                       style={
                         active
                           ? {
-                              borderColor: 'var(--accent-gold)',
-                              backgroundColor: 'var(--accent-gold)',
-                              color: 'var(--text-on-accent)',
+                              borderColor: 'var(--accent-vermilion)',
+                              backgroundColor: 'var(--accent-vermilion)',
+                              color: 'var(--text-on-vermilion)',
                             }
                           : {
                               borderColor: 'var(--border-strong)',
@@ -309,14 +339,16 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           {/* Alcohol-Free Beverage Conflict Banner */}
           {dietaryEvaluation.pairingAlcoholConflict && (
             <div
-              className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+              className="mt-5 flex flex-col items-start justify-between gap-3 border p-4 sm:flex-row sm:items-center"
               style={{
                 borderColor: 'var(--accent-vermilion)',
                 backgroundColor: 'var(--accent-vermilion-soft)',
               }}
             >
               <div className="flex items-start gap-2.5">
-                <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                <span style={{ color: 'var(--accent-vermilion)' }}>
+                  <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                </span>
                 <div>
                   <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {t.menus.alcoholConflictTitle}
@@ -329,10 +361,11 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectPairing('artisan-tea')}
-                className="shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-semibold"
+                className="shrink-0 cursor-pointer border px-4 py-2 text-[11px] font-semibold tracking-[0.08em] uppercase"
                 style={{
-                  backgroundColor: 'var(--accent-gold)',
-                  color: 'var(--text-on-accent)',
+                  borderColor: 'var(--accent-sumi)',
+                  backgroundColor: 'var(--accent-sumi)',
+                  color: 'var(--text-on-sumi)',
                 }}
               >
                 {t.menus.switchToTeaBtn}
@@ -340,79 +373,98 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             </div>
           )}
 
-          {/* Course-by-Course Progression List */}
-          <div className="mt-6">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h4
-                className="font-mono-num text-xs font-semibold tracking-[0.14em] uppercase"
-                style={{ color: 'var(--accent-gold)' }}
-              >
-                {t.menus.progressionTitle} · {lang === 'vi' ? activeCourse.nameVi : activeCourse.nameEn}
-              </h4>
+          {/* Course-by-Course Oshinagaki Progression Ledger */}
+          <div className="mt-8">
+            <div
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3"
+              style={{ borderColor: 'var(--border-strong)' }}
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-jp-serif text-sm"
+                  style={{ color: 'var(--accent-vermilion)' }}
+                  aria-hidden="true"
+                >
+                  お品書き
+                </span>
+                <h4
+                  className="font-mono-num text-[11px] font-semibold tracking-[0.16em] uppercase"
+                  style={{ color: 'var(--accent-hinoki-deep)' }}
+                >
+                  {t.menus.progressionTitle} ·{' '}
+                  {lang === 'vi' ? activeCourse.nameVi : activeCourse.nameEn}
+                </h4>
+              </div>
               <span className="font-mono-num text-xs" style={{ color: 'var(--text-muted)' }}>
                 {dietaryEvaluation.totalCount} {t.menus.coursesWord}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
               {dietaryEvaluation.dishes.map((entry) => {
                 const isSub = entry.status === 'substituted' && entry.activeSubstitution !== null;
                 return (
                   <div
                     key={entry.dish.id}
-                    className="rounded-xl border p-3.5 transition-colors"
+                    className="border-b py-4 transition-colors"
                     style={
                       isSub
                         ? {
-                            borderColor: 'var(--accent-gold)',
-                            backgroundColor: 'var(--accent-gold-soft)',
+                            borderColor: 'var(--border-hairline)',
+                            borderLeft: '2.5px solid var(--accent-vermilion)',
+                            backgroundColor: 'var(--accent-vermilion-soft)',
+                            paddingLeft: '0.875rem',
+                            paddingRight: '0.75rem',
                           }
                         : {
                             borderColor: 'var(--border-hairline)',
-                            backgroundColor: 'var(--bg-card)',
                           }
                     }
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className="font-mono-num inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: 'var(--bg-subtle)',
-                            color: 'var(--accent-gold-bright)',
-                          }}
+                          className="font-mono-num text-[11px] font-semibold"
+                          style={{ color: 'var(--accent-hinoki-deep)' }}
                         >
                           {String(entry.dish.order).padStart(2, '0')}
                         </span>
                         <span
-                          className="text-[10px] font-semibold tracking-[0.12em] uppercase"
+                          className="h-3 w-px"
+                          style={{ backgroundColor: 'var(--border-hairline)' }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="text-[10px] font-semibold tracking-[0.14em] uppercase"
                           style={{ color: 'var(--text-muted)' }}
                         >
                           {entry.dish.category}
                         </span>
                         <span
-                          className="font-serif-display text-xs"
-                          style={{ color: 'var(--accent-hinoki)' }}
+                          className="font-jp-serif text-xs"
+                          style={{ color: 'var(--accent-hinoki-deep)' }}
                         >
                           {entry.dish.nameJp}
                         </span>
                       </div>
+
                       {isSub ? (
                         <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                          className="px-2 py-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase"
                           style={{
-                            backgroundColor: 'var(--accent-gold)',
-                            color: 'var(--text-on-accent)',
+                            backgroundColor: 'var(--accent-vermilion)',
+                            color: 'var(--text-on-vermilion)',
                           }}
                         >
                           {t.menus.chefSubBadge}
                         </span>
                       ) : dietaryFilters.length > 0 ? (
                         <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                          className="border px-2 py-0.5 text-[10px] font-medium"
                           style={{
-                            backgroundColor: 'var(--accent-jade-soft)',
-                            color: 'var(--accent-jade)',
+                            borderColor: 'var(--accent-moss)',
+                            backgroundColor: 'var(--accent-moss-soft)',
+                            color: 'var(--accent-moss)',
                           }}
                         >
                           {t.menus.originalSafe}
@@ -427,14 +479,14 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     {isSub && entry.activeSubstitution ? (
                       <div className="mt-2 space-y-1">
                         <div
-                          className="text-sm font-semibold"
+                          className="font-serif-display text-lg font-semibold leading-snug"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           {lang === 'vi'
                             ? entry.activeSubstitution.nameVi
                             : entry.activeSubstitution.nameEn}
                         </div>
-                        <p className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                           {lang === 'vi'
                             ? entry.activeSubstitution.noteVi
                             : entry.activeSubstitution.noteEn}
@@ -449,12 +501,12 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     ) : (
                       <div className="mt-2 space-y-1">
                         <div
-                          className="text-sm font-semibold"
+                          className="font-serif-display text-lg font-semibold leading-snug"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           {lang === 'vi' ? entry.dish.nameVi : entry.dish.nameEn}
                         </div>
-                        <p className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                           {lang === 'vi' ? entry.dish.descriptionVi : entry.dish.descriptionEn}
                         </p>
                       </div>
@@ -466,15 +518,17 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           </div>
         </div>
 
-        {/* Sommelier Pairing Matrix */}
-        <div className="mt-10">
-          <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        {/* Sommelier Pairing Cellar Matrix */}
+        <div className="mt-14">
+          <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
               <div
-                className="inline-flex items-center gap-2 font-serif-display text-2xl font-semibold sm:text-3xl"
+                className="inline-flex items-center gap-2.5 font-serif-display text-2xl font-medium sm:text-3xl"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <WineSakeIcon className="h-5 w-5" />
+                <span style={{ color: 'var(--accent-hinoki-deep)' }}>
+                  <WineSakeIcon className="h-5 w-5" />
+                </span>
                 <h3>{t.menus.pairingTitle}</h3>
               </div>
               <p className="mt-1 text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -493,13 +547,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   type="button"
                   onClick={() => onSelectPairing(option.id)}
                   aria-pressed={active}
-                  className="flex cursor-pointer flex-col justify-between rounded-2xl border p-5 text-left transition-all"
+                  className="flex cursor-pointer flex-col justify-between border p-5 text-left transition-all"
                   style={
                     active
                       ? {
-                          borderColor: 'var(--accent-gold)',
-                          backgroundColor: 'var(--accent-gold-soft)',
-                          boxShadow: '0 0 0 1px var(--accent-gold)',
+                          borderColor: 'var(--accent-hinoki)',
+                          backgroundColor: 'var(--accent-hinoki-soft)',
+                          boxShadow: '0 0 0 1px var(--accent-hinoki)',
                         }
                       : {
                           borderColor: 'var(--border-hairline)',
@@ -510,26 +564,36 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="font-serif-display flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-semibold"
-                        style={{
-                          borderColor: 'var(--border-strong)',
-                          backgroundColor: 'var(--bg-elevated)',
-                          color: 'var(--accent-gold-bright)',
-                        }}
+                        className="font-jp-serif flex h-9 min-w-9 items-center justify-center border px-1.5 text-sm font-semibold"
+                        style={
+                          active
+                            ? {
+                                borderColor: 'var(--accent-vermilion)',
+                                backgroundColor: 'var(--accent-vermilion-soft)',
+                                color: 'var(--accent-vermilion)',
+                              }
+                            : {
+                                borderColor: 'var(--border-strong)',
+                                backgroundColor: 'var(--bg-canvas)',
+                                color: 'var(--accent-hinoki-deep)',
+                              }
+                        }
                       >
                         {option.kanji}
                       </span>
                       <span
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                        className="border px-2 py-0.5 text-[10px] font-semibold"
                         style={
                           option.containsAlcohol
                             ? {
-                                backgroundColor: 'var(--bg-elevated)',
+                                borderColor: 'var(--border-hairline)',
+                                backgroundColor: 'var(--bg-canvas)',
                                 color: 'var(--text-secondary)',
                               }
                             : {
-                                backgroundColor: 'var(--accent-jade-soft)',
-                                color: 'var(--accent-jade)',
+                                borderColor: 'var(--accent-moss)',
+                                backgroundColor: 'var(--accent-moss-soft)',
+                                color: 'var(--accent-moss)',
                               }
                         }
                       >
@@ -538,25 +602,25 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     </div>
 
                     <h4
-                      className="mt-3 font-serif-display text-xl font-semibold leading-snug"
+                      className="mt-4 font-serif-display text-xl font-semibold leading-snug"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {lang === 'vi' ? option.nameVi : option.nameEn}
                     </h4>
 
                     <div
-                      className="mt-1 text-[11px] font-medium"
-                      style={{ color: 'var(--accent-gold-bright)' }}
+                      className="font-mono-num mt-1 text-[11px] font-medium"
+                      style={{ color: 'var(--accent-hinoki-deep)' }}
                     >
                       {lang === 'vi' ? option.poursLabelVi : option.poursLabelEn}
                     </div>
 
-                    <ul className="mt-3 space-y-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    <ul className="mt-3.5 space-y-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
                       {highlights.map((line) => (
-                        <li key={line} className="flex items-start gap-1.5">
+                        <li key={line} className="flex items-start gap-2">
                           <span
-                            className="mt-1.5 h-1 w-1 shrink-0 rounded-full"
-                            style={{ backgroundColor: 'var(--accent-gold)' }}
+                            className="mt-1.5 h-1 w-1 shrink-0"
+                            style={{ backgroundColor: 'var(--accent-hinoki)' }}
                           />
                           <span>{line}</span>
                         </li>
@@ -565,11 +629,11 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   </div>
 
                   <div
-                    className="mt-5 flex items-center justify-between border-t pt-3"
+                    className="mt-5 flex items-center justify-between border-t pt-3.5"
                     style={{ borderColor: 'var(--border-hairline)' }}
                   >
                     <span
-                      className="font-mono-num text-sm font-semibold"
+                      className="font-mono-num text-xs font-semibold"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {option.priceVnd === 0
@@ -577,13 +641,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                         : `${formatMoney(option.priceVnd, currency)} ${t.menus.perGuest}`}
                     </span>
                     <span
-                      className="flex h-5 w-5 items-center justify-center rounded-full border"
+                      className="flex h-5 w-5 items-center justify-center border"
                       style={
                         active
                           ? {
-                              borderColor: 'var(--accent-gold)',
-                              backgroundColor: 'var(--accent-gold)',
-                              color: 'var(--text-on-accent)',
+                              borderColor: 'var(--accent-sumi)',
+                              backgroundColor: 'var(--accent-sumi)',
+                              color: 'var(--text-on-sumi)',
                             }
                           : {
                               borderColor: 'var(--border-strong)',

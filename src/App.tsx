@@ -36,7 +36,7 @@ import { InvitationsVaultSection } from './components/InvitationsVaultSection';
 import { MenuSection } from './components/MenuSection';
 import { Navbar } from './components/Navbar';
 
-const THEME_STORAGE_KEY = 'kuro_omakase_theme_v1';
+const THEME_STORAGE_KEY = 'kuro_omakase_theme_v2';
 const LANG_STORAGE_KEY = 'kuro_omakase_lang_v1';
 const CURRENCY_STORAGE_KEY = 'kuro_omakase_currency_v1';
 
@@ -61,7 +61,7 @@ export const App: React.FC = () => {
     readStoredValue(CURRENCY_STORAGE_KEY, ['VND', 'USD'], 'VND')
   );
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    readStoredValue(THEME_STORAGE_KEY, ['dark', 'light'], 'dark')
+    readStoredValue(THEME_STORAGE_KEY, ['light', 'dark'], 'light')
   );
 
   const [reservations, setReservations] = useState<ReservationRecord[]>(() => loadReservations());

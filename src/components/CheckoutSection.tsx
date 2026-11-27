@@ -125,46 +125,65 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
   return (
     <section
       id="checkout"
-      className="no-print border-b py-14 sm:py-16"
-      style={{ borderColor: 'var(--border-hairline)' }}
+      className="no-print tatami-rule py-16 sm:py-22"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Heading */}
-        <div className="mb-8 max-w-3xl space-y-2">
+        {/* Editorial Chapter Heading */}
+        <div className="mb-10 flex items-start gap-4">
           <div
-            className="font-mono-num text-[11px] font-semibold tracking-[0.2em] uppercase"
-            style={{ color: 'var(--accent-gold)' }}
+            aria-hidden="true"
+            className="hanko-stamp font-jp-serif mt-1 hidden h-10 w-10 shrink-0 items-center justify-center text-base font-semibold sm:flex"
           >
-            {t.checkout.eyebrow}
+            参
           </div>
-          <h2
-            className="font-serif-display text-3xl font-semibold tracking-tight sm:text-4xl"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {t.checkout.title}
-          </h2>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            {t.checkout.subtitle}
-          </p>
+          <div className="max-w-3xl space-y-2">
+            <div
+              className="font-mono-num text-[10px] font-semibold tracking-[0.22em] uppercase"
+              style={{ color: 'var(--accent-hinoki-deep)' }}
+            >
+              {t.checkout.eyebrow}
+            </div>
+            <h2
+              className="font-serif-display text-3xl font-medium tracking-tight sm:text-4xl"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {t.checkout.title}
+            </h2>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {t.checkout.subtitle}
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleFormSubmit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Column: Guest Concierge Details + Live Techcombank VietQR */}
           <div className="space-y-6 lg:col-span-7">
-            {/* Guest Form Card */}
-            <div className="kuro-card rounded-2xl p-5 sm:p-6">
-              <h3
-                className="font-serif-display text-2xl font-semibold"
-                style={{ color: 'var(--text-primary)' }}
+            {/* Guest Concierge Folio */}
+            <div className="washi-card p-5 sm:p-7">
+              <div
+                className="flex items-center justify-between border-b pb-4"
+                style={{ borderColor: 'var(--border-hairline)' }}
               >
-                {t.checkout.guestSectionTitle}
-              </h3>
+                <h3
+                  className="font-serif-display text-2xl font-medium"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {t.checkout.guestSectionTitle}
+                </h3>
+                <span
+                  className="font-jp-serif text-xs"
+                  style={{ color: 'var(--accent-hinoki-deep)' }}
+                  aria-hidden="true"
+                >
+                  御芳名
+                </span>
+              </div>
 
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="guest-full-name"
-                    className="mb-1.5 block text-xs font-semibold tracking-[0.08em] uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-[0.12em] uppercase"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t.checkout.fullName} *
@@ -176,9 +195,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     value={guest.fullName}
                     onChange={(e) => onGuestChange({ ...guest, fullName: e.target.value })}
                     placeholder={t.checkout.fullNamePlaceholder}
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                    className="w-full border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-hinoki)]"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-hairline)',
                       color: 'var(--text-primary)',
                     }}
@@ -188,7 +207,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 <div>
                   <label
                     htmlFor="guest-email"
-                    className="mb-1.5 block text-xs font-semibold tracking-[0.08em] uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-[0.12em] uppercase"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t.checkout.email} *
@@ -200,9 +219,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     value={guest.email}
                     onChange={(e) => onGuestChange({ ...guest, email: e.target.value })}
                     placeholder={t.checkout.emailPlaceholder}
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                    className="w-full border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-hinoki)]"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-hairline)',
                       color: 'var(--text-primary)',
                     }}
@@ -212,7 +231,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 <div>
                   <label
                     htmlFor="guest-phone"
-                    className="mb-1.5 block text-xs font-semibold tracking-[0.08em] uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-[0.12em] uppercase"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t.checkout.phone} *
@@ -224,9 +243,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     value={guest.phone}
                     onChange={(e) => onGuestChange({ ...guest, phone: e.target.value })}
                     placeholder={t.checkout.phonePlaceholder}
-                    className="font-mono-num w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                    className="font-mono-num w-full border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-hinoki)]"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-hairline)',
                       color: 'var(--text-primary)',
                     }}
@@ -236,7 +255,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="guest-occasion"
-                    className="mb-1.5 block text-xs font-semibold tracking-[0.08em] uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-[0.12em] uppercase"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t.checkout.occasion}
@@ -247,9 +266,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     onChange={(e) =>
                       onGuestChange({ ...guest, occasion: e.target.value as OccasionId })
                     }
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                    className="w-full border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-hinoki)]"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-hairline)',
                       color: 'var(--text-primary)',
                     }}
@@ -265,7 +284,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="guest-notes"
-                    className="mb-1.5 block text-xs font-semibold tracking-[0.08em] uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-[0.12em] uppercase"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t.checkout.notes}
@@ -276,9 +295,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     value={guest.notes}
                     onChange={(e) => onGuestChange({ ...guest, notes: e.target.value })}
                     placeholder={t.checkout.notesPlaceholder}
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                    className="w-full border px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent-hinoki)]"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-hairline)',
                       color: 'var(--text-primary)',
                     }}
@@ -287,48 +306,47 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
               </div>
             </div>
 
-            {/* Instant VietQR Payment Card */}
-            <div className="kuro-card rounded-2xl p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Instant VietQR Settlement Slip */}
+            <div className="washi-card p-5 sm:p-7">
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 border-b pb-4"
+                style={{ borderColor: 'var(--border-hairline)' }}
+              >
                 <div>
                   <h3
-                    className="font-serif-display text-2xl font-semibold"
+                    className="font-serif-display text-2xl font-medium"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {t.checkout.vietQrTitle}
                   </h3>
-                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {t.checkout.vietQrSubtitle}
                   </p>
                 </div>
-                <span
-                  className="font-mono-num rounded-full border px-3 py-1 text-[11px] font-semibold"
-                  style={{
-                    borderColor: 'var(--accent-vermilion)',
-                    backgroundColor: 'var(--accent-vermilion-soft)',
-                    color: 'var(--accent-vermilion)',
-                  }}
-                >
+                <span className="hanko-stamp font-mono-num px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em]">
                   BIN {VIETQR_BANK_INFO.bankBin}
                 </span>
               </div>
 
-              <div className="mt-5 grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
+              <div className="mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
                 {/* Scannable VietQR Frame */}
                 <div className="flex flex-col items-center sm:col-span-5">
-                  <div className="rounded-2xl border bg-white p-3 shadow-sm" style={{ borderColor: 'var(--border-strong)' }}>
+                  <div
+                    className="border bg-white p-3"
+                    style={{ borderColor: 'var(--border-strong)' }}
+                  >
                     <QrCodeSvg
                       value={vietQrPayload}
-                      size={184}
+                      size={180}
                       margin={2}
-                      fgColor="#15120f"
+                      fgColor="#1C1917"
                       bgColor="#ffffff"
                       ariaLabel={`VietQR Techcombank ${VIETQR_BANK_INFO.accountNumber}`}
                     />
                   </div>
                   <div
-                    className="font-mono-num mt-2 text-xs font-semibold"
-                    style={{ color: 'var(--accent-gold-bright)' }}
+                    className="font-mono-num mt-2.5 text-xs font-bold"
+                    style={{ color: 'var(--accent-vermilion)' }}
                   >
                     {formatMoney(pricing.depositVnd, 'VND')}
                   </div>
@@ -361,11 +379,11 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopy(VIETQR_BANK_INFO.accountNumber, 'account')}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold"
+                        className="inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-semibold uppercase"
                         style={{
                           borderColor: 'var(--border-strong)',
-                          backgroundColor: 'var(--bg-elevated)',
-                          color: 'var(--accent-gold-bright)',
+                          backgroundColor: 'var(--bg-canvas)',
+                          color: 'var(--accent-hinoki-deep)',
                         }}
                       >
                         {copiedKey === 'account' ? (
@@ -383,28 +401,31 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     style={{ borderColor: 'var(--border-hairline)' }}
                   >
                     <span style={{ color: 'var(--text-muted)' }}>{t.checkout.holderLabel}</span>
-                    <span className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    <span
+                      className="font-mono-num font-semibold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {VIETQR_BANK_INFO.accountName}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span style={{ color: 'var(--text-muted)' }}>{t.checkout.memoLabel}</span>
                     <div className="flex items-center gap-2">
                       <span
-                        className="font-mono-num font-semibold"
-                        style={{ color: 'var(--accent-gold-bright)' }}
+                        className="font-mono-num whitespace-nowrap text-[11px] font-semibold"
+                        style={{ color: 'var(--accent-vermilion)' }}
                       >
                         {transferMemo}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopy(transferMemo, 'memo')}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold"
+                        className="inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-semibold uppercase"
                         style={{
                           borderColor: 'var(--border-strong)',
-                          backgroundColor: 'var(--bg-elevated)',
-                          color: 'var(--accent-gold-bright)',
+                          backgroundColor: 'var(--bg-canvas)',
+                          color: 'var(--accent-hinoki-deep)',
                         }}
                       >
                         {copiedKey === 'memo' ? (
@@ -421,27 +442,20 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Reservation Folio Ledger & Confirm CTA */}
+          {/* Right Column: Sticky Ryotei Reservation Folio Ledger */}
           <div className="lg:col-span-5">
-            <div
-              className="kuro-card sticky top-20 rounded-2xl p-5 sm:p-6"
-              style={{ boxShadow: 'var(--shadow-elevated)' }}
-            >
-              <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: 'var(--border-hairline)' }}>
+            <div className="gallery-frame sticky top-16 p-5 sm:p-7">
+              <div
+                className="flex items-center justify-between gap-2 border-b pb-4"
+                style={{ borderColor: 'var(--border-strong)' }}
+              >
                 <h3
-                  className="font-serif-display text-2xl font-semibold"
+                  className="font-serif-display text-2xl font-medium"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t.checkout.summaryTitle}
                 </h3>
-                <span
-                  className="font-mono-num rounded-md border px-2 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    borderColor: 'var(--border-strong)',
-                    backgroundColor: 'var(--bg-elevated)',
-                    color: 'var(--accent-gold-bright)',
-                  }}
-                >
+                <span className="hanko-stamp font-mono-num px-2.5 py-0.5 text-[11px] font-bold">
                   {draftBookingCode}
                 </span>
               </div>
@@ -459,13 +473,19 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt style={{ color: 'var(--text-muted)' }}>{t.checkout.seatingWave}</dt>
-                  <dd className="font-mono-num text-right font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <dd
+                    className="font-mono-num text-right font-semibold"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
                     {wave.startTime} – {wave.endTime}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt style={{ color: 'var(--text-muted)' }}>{t.checkout.assignedSeats}</dt>
-                  <dd className="font-mono-num text-right font-semibold" style={{ color: 'var(--accent-gold-bright)' }}>
+                  <dd
+                    className="font-mono-num text-right font-bold"
+                    style={{ color: 'var(--accent-vermilion)' }}
+                  >
                     {seatsDisplay}
                   </dd>
                 </div>
@@ -527,7 +547,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                     <dd
                       className="font-mono-num font-medium"
                       style={{
-                        color: pricing.tatamiFeeWaived ? 'var(--accent-jade)' : 'var(--text-primary)',
+                        color: pricing.tatamiFeeWaived ? 'var(--accent-moss)' : 'var(--text-primary)',
                       }}
                     >
                       {pricing.tatamiFeeWaived
@@ -552,7 +572,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 </div>
 
                 <div
-                  className="flex justify-between gap-3 border-t pt-2.5 text-sm font-semibold"
+                  className="flex justify-between gap-3 border-t pt-3 text-sm font-semibold"
                   style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
                 >
                   <dt>{t.checkout.grandTotal}</dt>
@@ -562,10 +582,10 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
 
               {/* 30% Deposit Highlight Box */}
               <div
-                className="mt-4 space-y-2 rounded-xl border p-4"
+                className="mt-4 space-y-2 border p-4"
                 style={{
-                  borderColor: 'var(--accent-gold)',
-                  backgroundColor: 'var(--accent-gold-soft)',
+                  borderColor: 'var(--accent-hinoki)',
+                  backgroundColor: 'var(--accent-hinoki-soft)',
                 }}
               >
                 <div className="flex items-baseline justify-between gap-2">
@@ -574,7 +594,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                   </span>
                   <span
                     className="font-mono-num text-lg font-bold"
-                    style={{ color: 'var(--accent-gold-bright)' }}
+                    style={{ color: 'var(--accent-vermilion)' }}
                   >
                     {formatMoney(pricing.depositVnd, currency)}
                   </span>
@@ -591,14 +611,16 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
               {formError && (
                 <div
                   role="alert"
-                  className="mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs"
+                  className="mt-4 flex items-start gap-2 border p-3 text-xs"
                   style={{
                     borderColor: 'var(--accent-vermilion)',
                     backgroundColor: 'var(--accent-vermilion-soft)',
                     color: 'var(--text-primary)',
                   }}
                 >
-                  <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span style={{ color: 'var(--accent-vermilion)' }}>
+                    <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  </span>
                   <span>{formError}</span>
                 </div>
               )}
@@ -606,17 +628,18 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
               {/* Submit Button */}
               <button
                 type="submit"
-                className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3.5 text-xs font-semibold tracking-[0.08em] uppercase transition-transform hover:-translate-y-0.5"
+                className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 border px-5 py-3.5 text-xs font-semibold tracking-[0.12em] uppercase transition-opacity hover:opacity-90"
                 style={{
-                  backgroundColor: 'var(--accent-gold)',
-                  color: 'var(--text-on-accent)',
+                  borderColor: 'var(--accent-sumi)',
+                  backgroundColor: 'var(--accent-sumi)',
+                  color: 'var(--text-on-sumi)',
                 }}
               >
                 <CheckIcon className="h-4 w-4" />
                 <span>{t.checkout.confirmBtn}</span>
               </button>
 
-              <p className="mt-3 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <p className="mt-3.5 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                 {t.checkout.policyNote}
               </p>
             </div>

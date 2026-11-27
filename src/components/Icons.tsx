@@ -11,7 +11,7 @@ export const HankoSealIcon: React.FC<IconProps> = ({ className = 'w-9 h-9' }) =>
       y="2.5"
       width="39"
       height="39"
-      rx="6"
+      rx="2"
       stroke="var(--accent-vermilion)"
       strokeWidth="2.4"
       fill="var(--accent-vermilion-soft)"
@@ -21,9 +21,9 @@ export const HankoSealIcon: React.FC<IconProps> = ({ className = 'w-9 h-9' }) =>
       y="6"
       width="32"
       height="32"
-      rx="3.5"
+      rx="1"
       stroke="var(--accent-vermilion)"
-      strokeWidth="0.9"
+      strokeWidth="0.85"
       strokeOpacity="0.65"
     />
     <text
@@ -32,11 +32,20 @@ export const HankoSealIcon: React.FC<IconProps> = ({ className = 'w-9 h-9' }) =>
       textAnchor="middle"
       fill="var(--accent-vermilion)"
       fontSize="22"
-      fontFamily="'Noto Serif', Georgia, serif"
+      fontFamily="'Shippori Mincho', 'Noto Serif', Georgia, serif"
       fontWeight="600"
     >
       黒
     </text>
+  </svg>
+);
+
+export const KyotoCrestDivider: React.FC<IconProps> = ({ className = 'w-28 h-4' }) => (
+  <svg viewBox="0 0 120 16" fill="none" className={className} aria-hidden="true">
+    <line x1="0" y1="8" x2="46" y2="8" stroke="var(--accent-hinoki)" strokeWidth="0.9" strokeOpacity="0.65" />
+    <path d="M60 2.5 L65.5 8 L60 13.5 L54.5 8 Z" stroke="var(--accent-hinoki)" strokeWidth="1" fill="none" />
+    <circle cx="60" cy="8" r="1.8" fill="var(--accent-vermilion)" />
+    <line x1="74" y1="8" x2="120" y2="8" stroke="var(--accent-hinoki)" strokeWidth="0.9" strokeOpacity="0.65" />
   </svg>
 );
 
