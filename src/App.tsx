@@ -38,6 +38,11 @@ const FloorplanSection = lazy(() =>
 const MenuSection = lazy(() =>
   import('./components/MenuSection').then((mod) => ({ default: mod.MenuSection }))
 );
+const ProvenanceSommelierLab = lazy(() =>
+  import('./components/ProvenanceSommelierLab').then((mod) => ({
+    default: mod.ProvenanceSommelierLab,
+  }))
+);
 const PairingAllergenLab = lazy(() =>
   import('./components/PairingAllergenLab').then((mod) => ({ default: mod.PairingAllergenLab }))
 );
@@ -53,7 +58,7 @@ const InvitationModal = lazy(() =>
   import('./components/InvitationModal').then((mod) => ({ default: mod.InvitationModal }))
 );
 
-const THEME_STORAGE_KEY = 'kuro_omakase_theme_v2';
+const THEME_STORAGE_KEY = 'kuro_omakase_theme_v3';
 const LANG_STORAGE_KEY = 'kuro_omakase_lang_v1';
 const CURRENCY_STORAGE_KEY = 'kuro_omakase_currency_v1';
 
@@ -100,7 +105,7 @@ export const App: React.FC = () => {
     readStoredValue(CURRENCY_STORAGE_KEY, ['VND', 'USD'], 'VND')
   );
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    readStoredValue(THEME_STORAGE_KEY, ['light', 'dark'], 'light')
+    readStoredValue(THEME_STORAGE_KEY, ['dark', 'light'], 'dark')
   );
 
   const [reservations, setReservations] = useState<ReservationRecord[]>(() => loadReservations());
@@ -377,6 +382,10 @@ export const App: React.FC = () => {
             onClearDietary={() => setDietaryFilters([])}
             dietaryEvaluation={dietaryEvaluation}
           />
+        </Suspense>
+
+        <Suspense fallback={<WashiSectionFallback id="provenance-lab" label={t.nav.provenanceLab} />}>
+          <ProvenanceSommelierLab t={t} lang={lang} currency={currency} />
         </Suspense>
 
         <Suspense fallback={<WashiSectionFallback id="pairing-lab" label={t.nav.pairingLab} />}>

@@ -8,6 +8,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<AntiOrphanSeatAllocator>();
 builder.Services.AddSingleton<MenuCustomizationEngine>();
 builder.Services.AddSingleton<HinokiReservationStore>();
+builder.Services.AddSingleton<ProvenanceSommelierService>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("KuroOmakase:AllowedCorsOrigins")
@@ -34,8 +35,9 @@ app.MapGet("/health", () => Results.Ok(new
 {
     status = "healthy",
     service = "kuro-omakase-api",
-    version = "2.0.0",
+    version = "3.0.0",
     counterSeats = HinokiCounterLayout.TotalCounterSeats,
+    provenanceNetaCount = ProvenanceSommelierService.SeasonalNetaCatalog.Count,
     seatingWindows = HinokiCounterLayout.SeatingWindows.Select(w => w.DisplayName).ToArray(),
     utcTimestamp = DateTimeOffset.UtcNow
 }));
@@ -169,6 +171,35 @@ v1.MapGet("/reservations/{confirmationCode}", async (
     }
 
     return Results.Ok(reservation);
+});
+
+v1.MapGet("/provenance/catalog", (ProvenanceSommelierService provenanceService) =>
+    Results.Ok(provenanceService.GetCatalog()));
+
+v1.MapPost("/provenance/sake-pairing", (
+    SakePairingRequest request,
+    ProvenanceSommelierService provenanceService) =>
+{
+    if (!ProvenanceSommelierService.TryValidatePairingRequest(
+            request,
+            out var errorMessage,
+            out var normalizedMode,
+            out var resolvedProfile))
+    {
+        return Results.Problem(
+            title: "Invalid provenance or sake pairing request",
+            detail: errorMessage,
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    var result = provenanceService.EvaluatePairing(
+        resolvedProfile,
+        normalizedMode,
+        request.NetaId,
+        request.JukuseiDay,
+        request.Buyout);
+
+    return Results.Ok(result);
 });
 
 app.Run();

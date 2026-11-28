@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: Kuro Omakase v2.0 — Hinoki Counter & Seasonal Kaiseki API
-  version: 2.0.0
-  summary: 14-seat L-shaped Kiso Hinoki anti-orphan reservation allocator, atomic idempotency lock, and 18-course allergen & pairing customization engine.
+  title: Kuro Omakase v3.0 — Kyoto Kaiseki, Toyosu Provenance & 14-Seat Hinoki API
+  version: 3.0.0
+  summary: 14-seat L-shaped Kiso Hinoki anti-orphan reservation allocator, Toyosu cold-chain provenance & Jukusei wet-aging biochemistry engine, Master Sake/Tea chemical pairing scorer, Private Counter buyout calculator, and 18-course allergen customization engine.
   contact:
     name: TVT Studio Architecture
     url: https://github.com/tvt987/kuro-omakase
@@ -18,6 +18,8 @@ tags:
     description: 14-seat L-shaped Hinoki counter layout & seating-window availability
   - name: Menu
     description: 18-course seasonal omakase allergen substitution & pairing flight pricing
+  - name: Provenance
+    description: Toyosu cold-chain provenance, Jukusei wet-aging curve, Master Sake/Tea chemical pairing & Private Hinoki buyout calculator
   - name: Reservations
     description: Contiguous anti-orphan Hinoki seat locking with atomic idempotency
 
@@ -34,7 +36,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [status, service, version, counterSeats, seatingWindows, utcTimestamp]
+                required: [status, service, version, counterSeats, provenanceNetaCount, seatingWindows, utcTimestamp]
                 properties:
                   status:
                     type: string
@@ -44,10 +46,13 @@ paths:
                     example: kuro-omakase-api
                   version:
                     type: string
-                    example: 2.0.0
+                    example: 3.0.0
                   counterSeats:
                     type: integer
                     const: 14
+                  provenanceNetaCount:
+                    type: integer
+                    const: 6
                   seatingWindows:
                     type: array
                     items:
@@ -196,6 +201,44 @@ paths:
                 $ref: '#/components/schemas/ReservationConfirmationDto'
         '404':
           description: Confirmation code not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/provenance/catalog:
+    get:
+      tags: [Provenance]
+      summary: Retrieve Toyosu seasonal neta catalog, cold-chain bounds, and supported buyout tiers
+      operationId: getProvenanceCatalog
+      responses:
+        '200':
+          description: Seasonal Toyosu cold-chain neta catalog and configuration bounds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvenanceCatalogResponse'
+
+  /api/v1/provenance/sake-pairing:
+    post:
+      tags: [Provenance]
+      summary: Compute Master Sake or Zero-Proof Japanese Tea chemical pairing, Jukusei curve, and optional Private Counter buyout pricing
+      operationId: evaluateProvenanceSakePairing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SakePairingRequest'
+      responses:
+        '200':
+          description: Deterministic chemical pairing recommendation, ranked alternatives, and optional Jukusei / buyout telemetry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SakePairingResponse'
+        '400':
+          description: Validation error on courseProfile bounds, beverageMode, netaId, jukuseiDay, or buyout parameters
           content:
             application/problem+json:
               schema:
@@ -554,3 +597,313 @@ components:
               type: array
               items:
                 type: string
+
+    CourseChemicalProfileDto:
+      type: object
+      required: [fatRichness, umamiIntensity, brineDelicacy, smokeChar]
+      properties:
+        fatRichness:
+          type: integer
+          minimum: 0
+          maximum: 100
+        umamiIntensity:
+          type: integer
+          minimum: 0
+          maximum: 100
+        brineDelicacy:
+          type: integer
+          minimum: 0
+          maximum: 100
+        smokeChar:
+          type: integer
+          minimum: 0
+          maximum: 100
+
+    SeasonalNetaDto:
+      type: object
+      required: [netaId, name, nameJp, harvestRegion, portCoordinates, hoursSinceAuction, coreTempC, vesselMethod, peakUmamiDay, peakWindowStart, peakWindowEnd, defaultProfile, agingNote]
+      properties:
+        netaId:
+          type: string
+          enum: [oma_hon_maguro_otoro, hokkaido_bafun_uni, toyama_shiro_ebi, awaji_nodoguro, kyushu_kuruma_ebi, shizuoka_kinmedai]
+        name:
+          type: string
+        nameJp:
+          type: string
+        harvestRegion:
+          type: string
+        portCoordinates:
+          type: string
+        hoursSinceAuction:
+          type: integer
+        coreTempC:
+          type: number
+        vesselMethod:
+          type: string
+        peakUmamiDay:
+          type: integer
+          minimum: 1
+          maximum: 14
+        peakWindowStart:
+          type: integer
+        peakWindowEnd:
+          type: integer
+        defaultProfile:
+          $ref: '#/components/schemas/CourseChemicalProfileDto'
+        agingNote:
+          type: string
+
+    JukuseiCurvePointDto:
+      type: object
+      required: [day, inosinateUmami, textureFirmness, windowStatus]
+      properties:
+        day:
+          type: integer
+          minimum: 1
+          maximum: 14
+        inosinateUmami:
+          type: integer
+          minimum: 0
+          maximum: 100
+        textureFirmness:
+          type: integer
+          minimum: 0
+          maximum: 100
+        windowStatus:
+          type: string
+          enum: [EARLY_MATURATION, PEAK_SHUN_WINDOW, PAST_PEAK]
+
+    JukuseiEvaluationDto:
+      type: object
+      required: [neta, selectedDay, coldChainStatus, activePoint, peakUmamiDay, peakUmamiValue, peakWindowStart, peakWindowEnd, points]
+      properties:
+        neta:
+          $ref: '#/components/schemas/SeasonalNetaDto'
+        selectedDay:
+          type: integer
+          minimum: 1
+          maximum: 14
+        coldChainStatus:
+          type: string
+          enum: [OPTIMAL_COLD_CHAIN, ICE_CRYSTAL_RISK, ELEVATED_WATCH, COLD_CHAIN_BREACH]
+        activePoint:
+          $ref: '#/components/schemas/JukuseiCurvePointDto'
+        peakUmamiDay:
+          type: integer
+        peakUmamiValue:
+          type: integer
+        peakWindowStart:
+          type: integer
+        peakWindowEnd:
+          type: integer
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/JukuseiCurvePointDto'
+
+    SommelierBottleRecommendationDto:
+      type: object
+      required: [bottleId, name, breweryOrEstate, region, beverageMode, compatibilityScore, servingTempC, tempGradeRomaji, tempGradeKanji, nihonshuDo, acidity, abvPercent, sommelierRationale]
+      properties:
+        bottleId:
+          type: string
+        name:
+          type: string
+        breweryOrEstate:
+          type: string
+        region:
+          type: string
+        beverageMode:
+          type: string
+          enum: [artisanal_sake, rare_japanese_tea]
+        compatibilityScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        servingTempC:
+          type: integer
+          minimum: 5
+          maximum: 50
+        tempGradeRomaji:
+          type: string
+          example: Hana-bie
+        tempGradeKanji:
+          type: string
+          example: 花冷え
+        nihonshuDo:
+          type: number
+        acidity:
+          type: number
+        seimaibuaiPercent:
+          type: integer
+          nullable: true
+        teaCraftMetric:
+          type: string
+          nullable: true
+        abvPercent:
+          type: number
+        sommelierRationale:
+          type: string
+
+    PrivateBuyoutRequest:
+      type: object
+      required: [guestCount, menuTier, pairingTier]
+      properties:
+        guestCount:
+          type: integer
+          minimum: 6
+          maximum: 12
+        menuTier:
+          type: string
+          enum: [tsuki, kaiseki, imperial_oma]
+        pairingTier:
+          type: string
+          enum: [none, rare_tea_flight, artisanal_sake_flight, grand_cru_cellar_flight]
+        cellarBottleQuantities:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 6
+
+    CellarAllocationLineDto:
+      type: object
+      required: [bottleId, name, origin, quantity, unitPriceVnd, subtotalVnd, isZeroProof]
+      properties:
+        bottleId:
+          type: string
+        name:
+          type: string
+        origin:
+          type: string
+        quantity:
+          type: integer
+        unitPriceVnd:
+          type: integer
+        subtotalVnd:
+          type: integer
+        isZeroProof:
+          type: boolean
+
+    PrivateBuyoutPricingDto:
+      type: object
+      required: [guestCount, menuTier, pairingTier, menuSubtotalVnd, pairingSubtotalVnd, cellarSubtotalVnd, netSubtotalVnd, serviceChargeRate, serviceChargeVnd, vatRate, vatVnd, grandTotalVnd, grandTotalUsd, depositRate, deposit30PercentVnd, deposit30PercentUsd, balanceDueVnd, perGuestEffectiveVnd, cellarAllocations]
+      properties:
+        guestCount:
+          type: integer
+        menuTier:
+          type: string
+        pairingTier:
+          type: string
+        menuSubtotalVnd:
+          type: integer
+        pairingSubtotalVnd:
+          type: integer
+        cellarSubtotalVnd:
+          type: integer
+        netSubtotalVnd:
+          type: integer
+        serviceChargeRate:
+          type: number
+          example: 0.1
+        serviceChargeVnd:
+          type: integer
+        vatRate:
+          type: number
+          example: 0.08
+        vatVnd:
+          type: integer
+        grandTotalVnd:
+          type: integer
+        grandTotalUsd:
+          type: number
+        depositRate:
+          type: number
+          example: 0.3
+        deposit30PercentVnd:
+          type: integer
+        deposit30PercentUsd:
+          type: number
+        balanceDueVnd:
+          type: integer
+        perGuestEffectiveVnd:
+          type: integer
+        cellarAllocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CellarAllocationLineDto'
+
+    SakePairingRequest:
+      type: object
+      required: [beverageMode]
+      properties:
+        courseProfile:
+          $ref: '#/components/schemas/CourseChemicalProfileDto'
+          nullable: true
+        beverageMode:
+          type: string
+          enum: [artisanal_sake, rare_japanese_tea]
+        netaId:
+          type: string
+          nullable: true
+          enum: [oma_hon_maguro_otoro, hokkaido_bafun_uni, toyama_shiro_ebi, awaji_nodoguro, kyushu_kuruma_ebi, shizuoka_kinmedai]
+        jukuseiDay:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 14
+        buyout:
+          $ref: '#/components/schemas/PrivateBuyoutRequest'
+          nullable: true
+
+    SakePairingResponse:
+      type: object
+      required: [beverageMode, courseProfile, recommendedPairing, rankedPairings]
+      properties:
+        beverageMode:
+          type: string
+          enum: [artisanal_sake, rare_japanese_tea]
+        courseProfile:
+          $ref: '#/components/schemas/CourseChemicalProfileDto'
+        recommendedPairing:
+          $ref: '#/components/schemas/SommelierBottleRecommendationDto'
+        rankedPairings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SommelierBottleRecommendationDto'
+        netaProvenance:
+          $ref: '#/components/schemas/JukuseiEvaluationDto'
+          nullable: true
+        privateBuyout:
+          $ref: '#/components/schemas/PrivateBuyoutPricingDto'
+          nullable: true
+
+    ProvenanceCatalogResponse:
+      type: object
+      required: [optimalColdChainMinC, optimalColdChainMaxC, minBuyoutGuests, maxBuyoutGuests, seasonalNeta, supportedBeverageModes, supportedBuyoutMenuTiers, supportedBuyoutPairingTiers]
+      properties:
+        optimalColdChainMinC:
+          type: number
+        optimalColdChainMaxC:
+          type: number
+        minBuyoutGuests:
+          type: integer
+        maxBuyoutGuests:
+          type: integer
+        seasonalNeta:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonalNetaDto'
+        supportedBeverageModes:
+          type: array
+          items:
+            type: string
+        supportedBuyoutMenuTiers:
+          type: array
+          items:
+            type: string
+        supportedBuyoutPairingTiers:
+          type: array
+          items:
+            type: string

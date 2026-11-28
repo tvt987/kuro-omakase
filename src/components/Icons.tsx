@@ -30,7 +30,7 @@ export const HankoSealIcon: React.FC<IconProps> = ({ className = 'w-9 h-9' }) =>
       x="22"
       y="29.5"
       textAnchor="middle"
-      fill="var(--accent-vermilion)"
+      fill="var(--accent-vermilion-ink)"
       fontSize="22"
       fontFamily="'Shippori Mincho', 'Noto Serif', Georgia, serif"
       fontWeight="600"
@@ -136,5 +136,33 @@ export const ShieldLeafIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) =
 export const CloseIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
     <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+export const CompassMapIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z" />
+  </svg>
+);
+
+export const ThermometerIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z" />
+    <circle cx="12" cy="17.5" r="1.4" fill="currentColor" />
+  </svg>
+);
+
+export const TeaLeafIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 19c2-9 7-14 14-14 0 7-5 12-14 14Z" />
+    <path strokeLinecap="round" d="M5 19c3.5-3.5 7-6.5 11-9" />
+  </svg>
+);
+
+export const CounterBuyoutIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <rect x="3" y="6" width="18" height="4" rx="1" />
+    <path strokeLinecap="round" d="M6 10v8M18 10v8M9 14h6" />
   </svg>
 );

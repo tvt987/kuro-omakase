@@ -19,6 +19,9 @@ export default defineConfig({
           if (id.includes('node_modules/qrcode/') || id.includes('node_modules/dijkstrajs/')) {
             return 'qrcode';
           }
+          if (id.includes('provenanceSommelierEngine')) {
+            return 'provenance-engine';
+          }
           if (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) {
             return 'engines';
           }

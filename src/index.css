@@ -1,86 +1,90 @@
 @import "tailwindcss";
 
+/* Evening Sumi Charcoal Counter Mode (Primary Kyoto Wabi-Sabi v3.0 Palette) */
 :root,
+[data-theme="dark"] {
+  --bg-canvas: #0d0c0b;
+  --bg-elevated: #151311;
+  --bg-card: #1b1815;
+  --bg-card-hover: #24201c;
+  --bg-subtle: #090807;
+  --bg-glass: rgba(13, 12, 11, 0.92);
+  --border-hairline: rgba(212, 180, 131, 0.22);
+  --border-ink: rgba(246, 241, 231, 0.14);
+  --border-strong: rgba(212, 180, 131, 0.5);
+  --text-primary: #f6f1e7;
+  --text-secondary: #cdc2b2;
+  --text-muted: #9b8f7e;
+  --accent-hinoki: #d4b483;
+  --accent-hinoki-deep: #e6cca2;
+  --accent-hinoki-soft: rgba(212, 180, 131, 0.14);
+  --accent-sumi: #f6f1e7;
+  --text-on-sumi: #0d0c0b;
+  --accent-vermilion: #b83b2a;
+  --accent-vermilion-ink: #e25a48;
+  --accent-vermilion-soft: rgba(184, 59, 42, 0.18);
+  --text-on-vermilion: #f6f1e7;
+  --accent-moss: #7ab896;
+  --accent-moss-soft: rgba(122, 184, 150, 0.14);
+  --seat-available-fill: #241f1b;
+  --seat-available-stroke: #d4b483;
+  --seat-selected-fill: #b83b2a;
+  --seat-selected-stroke: #f6f1e7;
+  --seat-selected-text: #f6f1e7;
+  --seat-occupied-fill: #151310;
+  --seat-occupied-stroke: #4c443c;
+  --hinoki-wood-start: #a68255;
+  --hinoki-wood-mid: #d4b483;
+  --hinoki-wood-end: #b28c5c;
+  --hinoki-slab-text: #16110c;
+  --shadow-elevated: 0 24px 56px rgba(0, 0, 0, 0.55);
+  --shadow-paper: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --washi-fiber-a: rgba(212, 180, 131, 0.045);
+  --washi-fiber-b: rgba(246, 241, 231, 0.02);
+  --washi-glow: rgba(212, 180, 131, 0.04);
+}
+
+/* Warm Washi Paper Daylight Mode (Daylight Kaiseki Monograph Aesthetic) */
 [data-theme="light"] {
-  --bg-canvas: #f4efe6;
-  --bg-elevated: #eee7db;
-  --bg-card: #fbf8f3;
-  --bg-card-hover: #f5efe4;
-  --bg-subtle: #e9e1d2;
-  --bg-glass: rgba(244, 239, 230, 0.93);
+  --bg-canvas: #f6f1e7;
+  --bg-elevated: #eee6d8;
+  --bg-card: #fbf8f2;
+  --bg-card-hover: #f3ece0;
+  --bg-subtle: #e7decb;
+  --bg-glass: rgba(246, 241, 231, 0.94);
   --border-hairline: rgba(156, 114, 72, 0.25);
   --border-ink: rgba(28, 25, 23, 0.14);
   --border-strong: rgba(156, 114, 72, 0.56);
   --text-primary: #1c1917;
   --text-secondary: #4d453d;
-  --text-muted: #766c60;
-  --accent-hinoki: #9c7248;
-  --accent-hinoki-deep: #7a5530;
-  --accent-hinoki-soft: rgba(156, 114, 72, 0.11);
+  --text-muted: #73685c;
+  --accent-hinoki: #9e7548;
+  --accent-hinoki-deep: #7a552e;
+  --accent-hinoki-soft: rgba(158, 117, 72, 0.12);
   --accent-sumi: #1c1917;
-  --text-on-sumi: #fbf8f3;
-  --accent-vermilion: #b22222;
-  --accent-vermilion-soft: rgba(178, 34, 34, 0.08);
-  --text-on-vermilion: #fbf8f3;
+  --text-on-sumi: #fbf8f2;
+  --accent-vermilion: #b83b2a;
+  --accent-vermilion-ink: #b83b2a;
+  --accent-vermilion-soft: rgba(184, 59, 42, 0.09);
+  --text-on-vermilion: #fbf8f2;
   --accent-moss: #2e5d44;
   --accent-moss-soft: rgba(46, 93, 68, 0.1);
-  --seat-available-fill: #fbf8f3;
+  --seat-available-fill: #fbf8f2;
   --seat-available-stroke: #855e38;
-  --seat-selected-fill: #b22222;
-  --seat-selected-stroke: #7f1515;
-  --seat-selected-text: #fbf8f3;
+  --seat-selected-fill: #b83b2a;
+  --seat-selected-stroke: #7f2014;
+  --seat-selected-text: #fbf8f2;
   --seat-occupied-fill: #e3dcd0;
   --seat-occupied-stroke: #b5ab9d;
-  --hinoki-wood-start: #e1c8a0;
-  --hinoki-wood-mid: #d0aa7c;
-  --hinoki-wood-end: #be9462;
+  --hinoki-wood-start: #e3caa4;
+  --hinoki-wood-mid: #d4b483;
+  --hinoki-wood-end: #c09765;
   --hinoki-slab-text: #281d12;
-  --shadow-elevated: 0 14px 36px rgba(28, 25, 23, 0.06);
-  --shadow-paper: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(156, 114, 72, 0.07);
+  --shadow-elevated: 0 14px 36px rgba(28, 25, 23, 0.07);
+  --shadow-paper: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(156, 114, 72, 0.08);
   --washi-fiber-a: rgba(156, 114, 72, 0.045);
   --washi-fiber-b: rgba(28, 25, 23, 0.024);
-  --washi-glow: rgba(251, 248, 243, 0.72);
-}
-
-[data-theme="dark"] {
-  --bg-canvas: #141210;
-  --bg-elevated: #1c1916;
-  --bg-card: #221e1a;
-  --bg-card-hover: #2a2520;
-  --bg-subtle: #110f0d;
-  --bg-glass: rgba(20, 18, 16, 0.92);
-  --border-hairline: rgba(196, 155, 108, 0.21);
-  --border-ink: rgba(244, 239, 230, 0.13);
-  --border-strong: rgba(196, 155, 108, 0.48);
-  --text-primary: #f4efe6;
-  --text-secondary: #c4b9a8;
-  --text-muted: #94897a;
-  --accent-hinoki: #c89f6e;
-  --accent-hinoki-deep: #e0be93;
-  --accent-hinoki-soft: rgba(200, 159, 110, 0.14);
-  --accent-sumi: #f4efe6;
-  --text-on-sumi: #1c1917;
-  --accent-vermilion: #d13b33;
-  --accent-vermilion-soft: rgba(209, 59, 51, 0.16);
-  --text-on-vermilion: #fbf8f3;
-  --accent-moss: #79b392;
-  --accent-moss-soft: rgba(121, 179, 146, 0.14);
-  --seat-available-fill: #27221d;
-  --seat-available-stroke: #c89f6e;
-  --seat-selected-fill: #d13b33;
-  --seat-selected-stroke: #f4efe6;
-  --seat-selected-text: #fbf8f3;
-  --seat-occupied-fill: #181512;
-  --seat-occupied-stroke: #4c443c;
-  --hinoki-wood-start: #9c764c;
-  --hinoki-wood-mid: #b68e60;
-  --hinoki-wood-end: #9e7449;
-  --hinoki-slab-text: #18120c;
-  --shadow-elevated: 0 22px 54px rgba(0, 0, 0, 0.48);
-  --shadow-paper: 0 12px 32px rgba(0, 0, 0, 0.36);
-  --washi-fiber-a: rgba(200, 159, 110, 0.04);
-  --washi-fiber-b: rgba(244, 239, 230, 0.02);
-  --washi-glow: rgba(200, 159, 110, 0.03);
+  --washi-glow: rgba(251, 248, 242, 0.72);
 }
 
 @layer base {
@@ -98,7 +102,7 @@
     overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    /* Tactile handmade Kyoto Washi paper grain & subtle kozo fibers */
+    /* Tactile handmade Kyoto Washi paper / Sumi lacquer subtle fibers */
     background-image:
       radial-gradient(ellipse at 18% 8%, var(--washi-glow), transparent 52%),
       radial-gradient(ellipse at 85% 64%, var(--washi-fiber-a), transparent 48%),
@@ -139,14 +143,14 @@
   text-orientation: upright;
 }
 
-/* Pale natural stone card framed in tatami hairline */
+/* Pale natural stone / dark hinoki card framed in tatami hairline */
 .washi-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-paper);
 }
 
-/* Subtle recessed parchment / tatami panel */
+/* Subtle recessed parchment / sumi panel */
 .washi-surface {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
@@ -171,7 +175,7 @@
 /* Traditional vermilion hanko seal stamp look */
 .hanko-stamp {
   border: 1.5px solid var(--accent-vermilion);
-  color: var(--accent-vermilion);
+  color: var(--accent-vermilion-ink);
   background-color: var(--accent-vermilion-soft);
 }
 
@@ -181,6 +185,36 @@
   background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-elevated);
+}
+
+/* Architectural Kyoto range slider */
+.kuro-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--border-hairline);
+  outline: none;
+  cursor: pointer;
+}
+
+.kuro-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--accent-vermilion);
+  border: 1.5px solid var(--text-primary);
+  cursor: pointer;
+}
+
+.kuro-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--accent-vermilion);
+  border: 1.5px solid var(--text-primary);
+  cursor: pointer;
 }
 
 /* Custom subtle scrollbars */
@@ -222,8 +256,8 @@
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
-    background: #fbf8f3 !important;
+    background: #fbf8f2 !important;
     color: #1c1917 !important;
-    border: 2px solid #9c7248 !important;
+    border: 2px solid #9e7548 !important;
   }
 }

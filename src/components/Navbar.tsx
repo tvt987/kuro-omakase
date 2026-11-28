@@ -102,20 +102,39 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
       </div>
 
-      {/* Washi / Sumi Theme Toggle */}
+      {/* Sumi Evening / Warm Washi Paper Daylight Toggle */}
       <button
         type="button"
+        data-testid="theme-toggle"
         onClick={onToggleTheme}
-        aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-        title={theme === 'dark' ? 'Kyoto Washi Paper' : 'Sumi Night Mode'}
-        className="inline-flex h-[29px] w-[29px] cursor-pointer items-center justify-center border transition-colors"
+        aria-label={
+          theme === 'dark'
+            ? 'Switch to Warm Washi Paper Daylight Mode'
+            : 'Switch to Evening Sumi Counter Mode'
+        }
+        title={
+          theme === 'dark'
+            ? 'Warm Washi Paper Daylight Mode (#F6F1E7)'
+            : 'Evening Sumi Counter Mode (#0D0C0B)'
+        }
+        className="inline-flex h-[29px] cursor-pointer items-center gap-1.5 border px-2 text-[10px] font-semibold tracking-[0.08em] uppercase transition-colors"
         style={{
-          borderColor: 'var(--border-hairline)',
+          borderColor: 'var(--border-strong)',
           backgroundColor: 'var(--bg-card)',
           color: 'var(--accent-hinoki-deep)',
         }}
       >
-        {theme === 'dark' ? <SunIcon className="h-3.5 w-3.5" /> : <MoonIcon className="h-3.5 w-3.5" />}
+        {theme === 'dark' ? (
+          <>
+            <SunIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">{t.themeToggle.washiDay}</span>
+          </>
+        ) : (
+          <>
+            <MoonIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">{t.themeToggle.sumiNight}</span>
+          </>
+        )}
       </button>
     </div>
   );
@@ -139,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="font-mono-num text-[10px] tracking-[0.14em] uppercase"
             style={{ color: 'var(--text-muted)' }}
           >
-            14 SEATS · SAIGON
+            14 SEATS · v3.0
           </span>
           {controlsBlock}
         </div>
@@ -151,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="hidden md:col-span-3 md:flex md:items-center md:gap-3">
               <span
                 className="font-jp-serif text-xs tracking-[0.2em]"
-                style={{ color: 'var(--accent-vermilion)' }}
+                style={{ color: 'var(--accent-vermilion-ink)' }}
                 aria-hidden="true"
               >
                 京都懐石
@@ -229,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1.5 px-4 py-2.5 sm:gap-x-8 sm:px-6 lg:gap-x-10 lg:px-8"
+          className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 py-2.5 sm:gap-x-5 sm:px-6 lg:gap-x-6 lg:px-8"
         >
           <a
             href="#floorplan"
@@ -266,12 +285,29 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
 
           <a
+            href="#provenance-lab"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition-colors hover:opacity-75"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-vermilion-ink)' }}>
+              03
+            </span>
+            <span>{t.nav.provenanceLab}</span>
+          </a>
+
+          <span
+            className="hidden h-3 w-px sm:inline-block"
+            style={{ backgroundColor: 'var(--border-hairline)' }}
+            aria-hidden="true"
+          />
+
+          <a
             href="#pairing-lab"
             className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition-colors hover:opacity-75"
             style={{ color: 'var(--text-primary)' }}
           >
-            <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-vermilion)' }}>
-              03
+            <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-hinoki)' }}>
+              04
             </span>
             <span>{t.nav.pairingLab}</span>
           </a>
@@ -288,7 +324,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             style={{ color: 'var(--text-primary)' }}
           >
             <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-hinoki)' }}>
-              04
+              05
             </span>
             <span>{t.nav.checkout}</span>
           </a>
@@ -305,7 +341,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             style={{ color: 'var(--text-primary)' }}
           >
             <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-hinoki)' }}>
-              05
+              06
             </span>
             <span>{t.nav.invitations}</span>
             {reservationCount > 0 && (

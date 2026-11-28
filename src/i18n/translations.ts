@@ -5,9 +5,14 @@ export type Lang = 'en' | 'vi';
 
 export interface Translations {
   brandSubtitle: string;
+  themeToggle: {
+    sumiNight: string;
+    washiDay: string;
+  };
   nav: {
     floorplan: string;
     menus: string;
+    provenanceLab: string;
     pairingLab: string;
     checkout: string;
     invitations: string;
@@ -131,6 +136,58 @@ export interface Translations {
     jumpToCheckout: string;
     attachPreviewLabel: string;
   };
+  provenanceLab: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    mapTitle: string;
+    mapSubtitle: string;
+    hoursSinceAuctionLabel: string;
+    coreTempLabel: string;
+    coldChainVerifiedLabel: string;
+    vesselMethodLabel: string;
+    jukuseiTitle: string;
+    jukuseiDayLabel: string;
+    jukuseiPeakWindowLabel: string;
+    jukuseiUmamiLabel: string;
+    jukuseiFirmnessLabel: string;
+    statusEarly: string;
+    statusPeak: string;
+    statusPastPeak: string;
+    syncProfileBtn: string;
+    sommelierTitle: string;
+    sommelierSubtitle: string;
+    modeSake: string;
+    modeTea: string;
+    axisFat: string;
+    axisUmami: string;
+    axisBrine: string;
+    axisSmoke: string;
+    compatibilityLabel: string;
+    servingTempLabel: string;
+    smvLabel: string;
+    acidityLabel: string;
+    seimaibuaiLabel: string;
+    teaCraftLabel: string;
+    rationaleLabel: string;
+    alternativesTitle: string;
+    buyoutTitle: string;
+    buyoutSubtitle: string;
+    buyoutGuestsLabel: string;
+    buyoutSeatsUnit: string;
+    buyoutMenuLabel: string;
+    buyoutPairingLabel: string;
+    buyoutCellarLabel: string;
+    buyoutMenuSubtotal: string;
+    buyoutPairingSubtotal: string;
+    buyoutCellarSubtotal: string;
+    buyoutServiceCharge: string;
+    buyoutVat: string;
+    buyoutGrandTotal: string;
+    buyoutDeposit30: string;
+    buyoutBalance70: string;
+    buyoutPerGuest: string;
+  };
   checkout: {
     eyebrow: string;
     title: string;
@@ -212,11 +269,16 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Lang, Translations> = {
   en: {
-    brandSubtitle: 'Kyoto Craft · District 1, Saigon',
+    brandSubtitle: 'Kyoto Craft · District 1, Saigon · v3.0',
+    themeToggle: {
+      sumiNight: 'Sumi',
+      washiDay: 'Washi',
+    },
     nav: {
       floorplan: 'Hinoki Counter',
       menus: 'Tasting Menus',
-      pairingLab: 'Pairing & Allergen Lab',
+      provenanceLab: 'Provenance & Sommelier',
+      pairingLab: 'Allergen Lab',
       checkout: 'Deposit & Reserve',
       invitations: 'Invitations',
     },
@@ -358,6 +420,59 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       jumpToCheckout: 'Review in Deposit Checkout',
       attachPreviewLabel: 'Protocol Line Appended to Kitchen & Sommelier Notes',
     },
+    provenanceLab: {
+      eyebrow: 'STEP 02C · v3.0 COLD-CHAIN PROVENANCE & SOMMELIER STUDIO',
+      title: 'Toyosu Cold-Chain Provenance, Jukusei Aging & Sommelier Lab',
+      subtitle:
+        'Trace morning Japanese coastal harvests from Toyosu Auction to our Saigon Hinoki aging cabinet, model real-time Jukusei inosinate umami curves, compute chemical Sake/Tea pairings, and configure exclusive Private Counter Buyouts.',
+      mapTitle: 'Toyosu → Saigon Cold-Chain Catch Provenance Map',
+      mapSubtitle: 'Select any seasonal harvest port or neta below to trace transit telemetry & wet-aging biochemistry',
+      hoursSinceAuctionLabel: 'Hours Since Auction',
+      coreTempLabel: 'Cold-Chain Core Temp',
+      coldChainVerifiedLabel: '0.4°C–1.8°C Cold-Chain Verified',
+      vesselMethodLabel: 'Harvest & Ikejime Method',
+      jukuseiTitle: 'Interactive Wet-Aging (Jukusei 熟成) Umami Curve',
+      jukuseiDayLabel: 'Aging Day',
+      jukuseiPeakWindowLabel: 'Peak Serving Window',
+      jukuseiUmamiLabel: 'Inosinate Umami (IMP)',
+      jukuseiFirmnessLabel: 'Texture Firmness',
+      statusEarly: 'Early Maturation · Crisp Rigor',
+      statusPeak: 'Peak Shun Window · Serve Now',
+      statusPastPeak: 'Past Peak · Beyond Itamae Limit',
+      syncProfileBtn: 'Load Neta Profile into Sommelier Lab',
+      sommelierTitle: 'Master Sake & Rare Japanese Tea Chemical Pairing Engine',
+      sommelierSubtitle: 'Dial course chemistry or load a Toyosu neta to compute compatibility, exact serving temperature (5°C Yukibie → 50°C Atsukan), SMV, Acidity & Seimaibuai.',
+      modeSake: 'Artisanal Sake Flight',
+      modeTea: 'Rare Japanese Tea (0.0% ABV)',
+      axisFat: 'Fat Richness',
+      axisUmami: 'Umami Intensity',
+      axisBrine: 'Brine / Delicacy',
+      axisSmoke: 'Smoke / Binchotan Char',
+      compatibilityLabel: 'Compatibility Score',
+      servingTempLabel: 'Exact Serving Temp',
+      smvLabel: 'Nihonshu-do (SMV)',
+      acidityLabel: 'Acidity',
+      seimaibuaiLabel: 'Seimaibuai (Polish)',
+      teaCraftLabel: 'Tea Craft Protocol',
+      rationaleLabel: 'Head Sommelier Rationale',
+      alternativesTitle: 'Ranked Cellar Alternatives',
+      buyoutTitle: 'Private Hinoki Counter Buyout & Cellar Allocation Calculator',
+      buyoutSubtitle: 'Reserve the entire Kiso Hinoki sanctuary for 6–12 guests with bespoke seasonal courses, pairing flights, and rare vault bottles.',
+      buyoutGuestsLabel: 'Private Counter Seats',
+      buyoutSeatsUnit: 'Seats',
+      buyoutMenuLabel: 'Seasonal Buyout Menu Tier',
+      buyoutPairingLabel: 'Sake / Zero-Proof Tea Tier',
+      buyoutCellarLabel: 'Rare Cellar Bottle Allocation',
+      buyoutMenuSubtotal: 'Counter Menu Subtotal',
+      buyoutPairingSubtotal: 'Pairing Flight Subtotal',
+      buyoutCellarSubtotal: 'Cellar Vault Allocation',
+      buyoutServiceCharge: 'Private Sanctuary Service Charge (10%)',
+      buyoutVat: 'Value-Added Tax (8% VAT)',
+      buyoutGrandTotal: 'Total Private Buyout Investment',
+      buyoutDeposit30: '30% Instant Private Deposit',
+      buyoutBalance70: '70% Balance Prior to Seating',
+      buyoutPerGuest: 'Effective Total / Guest',
+    },
     checkout: {
       eyebrow: 'STEP 03 · DEPOSIT & VIP ISSUANCE',
       title: 'Table Deposit Checkout & Instant VietQR',
@@ -441,15 +556,20 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     footer: {
       address: '18A Ngo Van Nam, Ben Nghe Ward, District 1, Ho Chi Minh City',
       hours: 'Tuesday – Sunday · First Seating 18:00 · Second Seating 20:30',
-      craftedBy: 'Crafted by TVT Studio · Kuro Omakase Flagship Reservation Platform',
+      craftedBy: 'Crafted by TVT Studio · Kuro Omakase v3.0 Kyoto Kaiseki & Cold-Chain Platform',
     },
   },
   vi: {
-    brandSubtitle: 'Tinh Hoa Kyoto · Quận 1, Sài Gòn',
+    brandSubtitle: 'Tinh Hoa Kyoto · Quận 1, Sài Gòn · v3.0',
+    themeToggle: {
+      sumiNight: 'Sumi',
+      washiDay: 'Washi',
+    },
     nav: {
       floorplan: 'Quầy Hinoki',
       menus: 'Thực Đơn Mùa',
-      pairingLab: 'Phòng Thử Rượu & Dị Ứng',
+      provenanceLab: 'Truy Xuất & Sommelier',
+      pairingLab: 'Phòng Dị Ứng',
       checkout: 'Đặt Cọc 30%',
       invitations: 'Thiệp Mời VIP',
     },
@@ -591,6 +711,59 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       jumpToCheckout: 'Xem Tại Mục Đặt Cọc',
       attachPreviewLabel: 'Dòng Chỉ Định Bếp & Sommelier Sẽ Được Đính Kèm',
     },
+    provenanceLab: {
+      eyebrow: 'BƯỚC 02C · v3.0 TRUY XUẤT CHUỖI LẠNH TOYOSU & SOMMELIER',
+      title: 'Phòng Thí Nghiệm Chuỗi Lạnh Toyosu, Ủ Jukusei & Master Sommelier',
+      subtitle:
+        'Truy vết hành trình hải sản từ các cảng đánh bắt Nhật Bản qua đấu giá Toyosu về tủ ủ Hinoki Sài Gòn, mô phỏng đường cong Umami Inosinate theo ngày ủ Jukusei, tính toán ghép cặp Sake/Trà đạo và báo giá Bao Trọn Quầy Hinoki.',
+      mapTitle: 'Bản Đồ Chuỗi Lạnh Hải Sản Toyosu → Sài Gòn',
+      mapSubtitle: 'Chọn bất kỳ cảng đánh bắt hoặc hải sản theo mùa để kiểm tra nhiệt độ lõi & quá trình ủ sinh học',
+      hoursSinceAuctionLabel: 'Giờ Từ Phiên Đấu Giá',
+      coreTempLabel: 'Nhiệt Độ Lõi Chuỗi Lạnh',
+      coldChainVerifiedLabel: 'Chuẩn Chuỗi Lạnh 0.4°C–1.8°C',
+      vesselMethodLabel: 'Phương Pháp Đánh Bắt & Ikejime',
+      jukuseiTitle: 'Biểu Đồ Ủ Ẩm (Jukusei 熟成) — Đỉnh Umami & Độ Săn Chắc',
+      jukuseiDayLabel: 'Ngày Ủ Jukusei',
+      jukuseiPeakWindowLabel: 'Khung Vàng Phục Vụ',
+      jukuseiUmamiLabel: 'Chỉ Số Umami (IMP)',
+      jukuseiFirmnessLabel: 'Độ Săn Kết Cấu',
+      statusEarly: 'Giai Đoạn Đầu · Thịt Còn Giòn Săn',
+      statusPeak: 'Khung Vàng Shun · Đỉnh Mỹ Vị',
+      statusPastPeak: 'Quá Đỉnh Ủ · Vượt Ngưỡng Bếp Trưởng',
+      syncProfileBtn: 'Nạp Hồ Sơ Vị Vào Động Cơ Sommelier',
+      sommelierTitle: 'Động Cơ Hóa Học Ghép Cặp Sake Thủ Công & Trà Nhật Quý Hiếm',
+      sommelierSubtitle: 'Tinh chỉnh 4 trục hóa học món ăn để tính điểm tương thích, nhiệt độ phục vụ chính xác (5°C Yukibie → 50°C Atsukan), chỉ số SMV, Độ Chua & Tỷ Lệ Mài Gạo.',
+      modeSake: 'Hành Trình Sake Thủ Công',
+      modeTea: 'Trà Nhật Quý Hiếm (0.0% ABV)',
+      axisFat: 'Độ Béo Ngậy',
+      axisUmami: 'Cường Độ Umami',
+      axisBrine: 'Vị Biển / Thanh Tao',
+      axisSmoke: 'Hương Khói / Than Binchotan',
+      compatibilityLabel: 'Độ Tương Thích',
+      servingTempLabel: 'Nhiệt Độ Phục Vụ',
+      smvLabel: 'Nihonshu-do (SMV)',
+      acidityLabel: 'Độ Chua (Acidity)',
+      seimaibuaiLabel: 'Seimaibuai (Mài Gạo)',
+      teaCraftLabel: 'Kỹ Nghệ Phẩm Trà',
+      rationaleLabel: 'Luận Giải Chuyên Gia Sommelier',
+      alternativesTitle: 'Các Lựa Chọn Xếp Hạng Kế Tiếp',
+      buyoutTitle: 'Tính Toán Bao Trọn Quầy Hinoki Riêng Tư & Phân Bổ Hầm Rượu',
+      buyoutSubtitle: 'Bao trọn không gian gỗ Kiso Hinoki cho 6–12 thượng khách kèm thực đơn theo mùa, hành trình đồ uống và các chai quý hiếm từ hầm rượu.',
+      buyoutGuestsLabel: 'Số Ghế Bao Quầy',
+      buyoutSeatsUnit: 'Ghế',
+      buyoutMenuLabel: 'Hạng Thực Đơn Bao Quầy',
+      buyoutPairingLabel: 'Hạng Ghép Cặp Sake / Trà Đạo',
+      buyoutCellarLabel: 'Phân Bổ Chai Quý Hầm Rượu',
+      buyoutMenuSubtotal: 'Tạm Tính Thực Đơn Bao Quầy',
+      buyoutPairingSubtotal: 'Tạm Tính Hành Trình Đồ Uống',
+      buyoutCellarSubtotal: 'Phân Bổ Chai Hầm Rượu',
+      buyoutServiceCharge: 'Phí Phục Vụ Không Gian Riêng (10%)',
+      buyoutVat: 'Thuế GTGT (8% VAT)',
+      buyoutGrandTotal: 'Tổng Ngân Sách Bao Quầy',
+      buyoutDeposit30: 'Đặt Cọc Giữ Quầy Ngay (30%)',
+      buyoutBalance70: '70% Thanh Toán Trước Giờ Dùng Bữa',
+      buyoutPerGuest: 'Chi Phí Bình Quân / Khách',
+    },
     checkout: {
       eyebrow: 'BƯỚC 03 · ĐẶT CỌC & PHÁT HÀNH THIỆP VIP',
       title: 'Thanh Toán Đặt Cọc 30% & VietQR Tức Thì',
@@ -674,7 +847,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     footer: {
       address: '18A Ngô Văn Năm, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
       hours: 'Thứ Ba – Chủ Nhật · Ca Một 18:00 · Ca Hai 20:30',
-      craftedBy: 'Thiết kế bởi TVT Studio · Nền Tảng Đặt Chỗ Kuro Omakase',
+      craftedBy: 'Thiết kế bởi TVT Studio · Nền Tảng Kuro Omakase v3.0 Kyoto Kaiseki & Chuỗi Lạnh Toyosu',
     },
   },
 };

@@ -31,7 +31,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               />
               <span
                 className="font-mono-num text-[10px] font-semibold tracking-[0.2em] uppercase sm:text-[11px]"
-                style={{ color: 'var(--accent-vermilion)' }}
+                style={{ color: 'var(--accent-vermilion-ink)' }}
               >
                 {t.hero.sealPill}
               </span>
@@ -112,7 +112,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <span style={{ color: 'var(--text-secondary)' }}>{t.hero.liveTag}</span>
                     <span
                       className="font-mono-num font-bold"
-                      style={{ color: 'var(--accent-vermilion)' }}
+                      style={{ color: 'var(--accent-vermilion-ink)' }}
                     >
                       {liveSeatsAvailable}/14
                     </span>
@@ -270,7 +270,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <div
               className="font-serif-display mt-1 text-xl font-semibold sm:text-2xl"
-              style={{ color: 'var(--accent-vermilion)' }}
+              style={{ color: 'var(--accent-vermilion-ink)' }}
             >
               {t.hero.statDepositValue}
             </div>
