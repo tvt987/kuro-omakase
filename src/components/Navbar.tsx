@@ -158,14 +158,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="font-mono-num text-[10px] tracking-[0.14em] uppercase"
             style={{ color: 'var(--text-muted)' }}
           >
-            14 SEATS · v3.0
+            14 SEATS · v4.0
           </span>
           {controlsBlock}
         </div>
 
         {/* Centered Fine-Dining Crest Masthead */}
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-7 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-12">
+        <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 md:py-3 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
             {/* Left Monograph Colophon (Desktop) */}
             <div className="hidden md:col-span-3 md:flex md:items-center md:gap-3">
               <span
@@ -209,21 +209,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                     style={{ backgroundColor: 'var(--border-strong)' }}
                     aria-hidden="true"
                   />
-                  <HankoSealIcon className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:scale-[1.03] sm:h-10 sm:w-10" />
+                  <HankoSealIcon className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:scale-[1.03] sm:h-9 sm:w-9" />
                   <span
                     className="hidden h-px w-8 sm:block"
                     style={{ backgroundColor: 'var(--border-strong)' }}
                     aria-hidden="true"
                   />
                 </div>
-                <div className="font-serif-display mt-2.5 text-2xl font-semibold tracking-[0.26em] sm:text-3xl">
+                <div className="font-serif-display mt-1.5 text-xl font-semibold tracking-[0.26em] sm:text-2xl">
                   KURO OMAKASE
                 </div>
-                <div className="mt-1 flex items-center justify-center">
-                  <KyotoCrestDivider className="h-3.5 w-24" />
+                <div className="mt-0.5 flex items-center justify-center">
+                  <KyotoCrestDivider className="h-3 w-20" />
                 </div>
                 <div
-                  className="mt-1 text-[10px] font-medium tracking-[0.22em] uppercase sm:text-[11px]"
+                  className="mt-0.5 text-[9px] font-medium tracking-[0.22em] uppercase sm:text-[10px]"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {t.brandSubtitle}

@@ -16,8 +16,14 @@ export default defineConfig({
           ) {
             return 'react';
           }
+          if (id.includes('node_modules/three/')) {
+            return 'three';
+          }
           if (id.includes('node_modules/qrcode/') || id.includes('node_modules/dijkstrajs/')) {
             return 'qrcode';
+          }
+          if (id.includes('hinoki3dEngine')) {
+            return 'hinoki3d-engine';
           }
           if (id.includes('provenanceSommelierEngine')) {
             return 'provenance-engine';

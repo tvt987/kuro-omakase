@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import type { HinokiSeatId } from './engines/hinoki3dEngine';
 import {
   evaluateCourseForDietary,
   type CourseId,
@@ -326,6 +327,24 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleSyncLockFrom3D = (lockedSeatIds: HinokiSeatId[]) => {
+    const mappedCounter = lockedSeatIds
+      .map((id) => Number(id.slice(1)))
+      .filter((num) => num >= 1 && num <= 10)
+      .map((num) => `C${num}`);
+
+    if (mappedCounter.length > 0) {
+      setPartySize(mappedCounter.length);
+      setSelectedSeatIds(mappedCounter);
+      return;
+    }
+
+    if (lockedSeatIds.some((id) => Number(id.slice(1)) >= 11) && !occupiedSeatIds.includes(TATAMI_SEAT_ID)) {
+      setPartySize((prev) => Math.max(prev, TATAMI_MIN_GUESTS));
+      setSelectedSeatIds([TATAMI_SEAT_ID]);
+    }
+  };
+
   return (
     <div className="min-h-screen">
       <Navbar
@@ -342,8 +361,14 @@ export const App: React.FC = () => {
       <main>
         <HeroSection
           t={t}
+          lang={lang}
+          theme={theme}
           liveSeatsAvailable={liveWaveAvail.totalSeatsAvailable}
           selectedWaveLabel={`${selectedDate} · ${activeWave.startTime}`}
+          occupiedLegacySeatIds={occupiedSeatIds}
+          selectedLegacySeatIds={selectedSeatIds}
+          partySize={partySize}
+          onSyncLockToReservation={handleSyncLockFrom3D}
         />
 
         <Suspense fallback={<WashiSectionFallback id="floorplan" label={t.nav.floorplan} />}>

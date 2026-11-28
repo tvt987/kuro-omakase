@@ -269,7 +269,7 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Lang, Translations> = {
   en: {
-    brandSubtitle: 'Kyoto Craft · District 1, Saigon · v3.0',
+    brandSubtitle: 'Kyoto Craft · District 1, Saigon · v4.0',
     themeToggle: {
       sumiNight: 'Sumi',
       washiDay: 'Washi',
@@ -421,7 +421,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       attachPreviewLabel: 'Protocol Line Appended to Kitchen & Sommelier Notes',
     },
     provenanceLab: {
-      eyebrow: 'STEP 02C · v3.0 COLD-CHAIN PROVENANCE & SOMMELIER STUDIO',
+      eyebrow: 'STEP 02C · v4.0 COLD-CHAIN PROVENANCE & SOMMELIER STUDIO',
       title: 'Toyosu Cold-Chain Provenance, Jukusei Aging & Sommelier Lab',
       subtitle:
         'Trace morning Japanese coastal harvests from Toyosu Auction to our Saigon Hinoki aging cabinet, model real-time Jukusei inosinate umami curves, compute chemical Sake/Tea pairings, and configure exclusive Private Counter Buyouts.',
@@ -556,11 +556,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     footer: {
       address: '18A Ngo Van Nam, Ben Nghe Ward, District 1, Ho Chi Minh City',
       hours: 'Tuesday – Sunday · First Seating 18:00 · Second Seating 20:30',
-      craftedBy: 'Crafted by TVT Studio · Kuro Omakase v3.0 Kyoto Kaiseki & Cold-Chain Platform',
+      craftedBy: 'Crafted by TVT Studio · Kuro Omakase v4.0 3D Kyoto Hinoki Counter & Cold-Chain Platform',
     },
   },
   vi: {
-    brandSubtitle: 'Tinh Hoa Kyoto · Quận 1, Sài Gòn · v3.0',
+    brandSubtitle: 'Tinh Hoa Kyoto · Quận 1, Sài Gòn · v4.0',
     themeToggle: {
       sumiNight: 'Sumi',
       washiDay: 'Washi',
@@ -712,7 +712,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       attachPreviewLabel: 'Dòng Chỉ Định Bếp & Sommelier Sẽ Được Đính Kèm',
     },
     provenanceLab: {
-      eyebrow: 'BƯỚC 02C · v3.0 TRUY XUẤT CHUỖI LẠNH TOYOSU & SOMMELIER',
+      eyebrow: 'BƯỚC 02C · v4.0 TRUY XUẤT CHUỖI LẠNH TOYOSU & SOMMELIER',
       title: 'Phòng Thí Nghiệm Chuỗi Lạnh Toyosu, Ủ Jukusei & Master Sommelier',
       subtitle:
         'Truy vết hành trình hải sản từ các cảng đánh bắt Nhật Bản qua đấu giá Toyosu về tủ ủ Hinoki Sài Gòn, mô phỏng đường cong Umami Inosinate theo ngày ủ Jukusei, tính toán ghép cặp Sake/Trà đạo và báo giá Bao Trọn Quầy Hinoki.',
@@ -847,7 +847,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     footer: {
       address: '18A Ngô Văn Năm, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
       hours: 'Thứ Ba – Chủ Nhật · Ca Một 18:00 · Ca Hai 20:30',
-      craftedBy: 'Thiết kế bởi TVT Studio · Nền Tảng Kuro Omakase v3.0 Kyoto Kaiseki & Chuỗi Lạnh Toyosu',
+      craftedBy: 'Thiết kế bởi TVT Studio · Nền Tảng Kuro Omakase v4.0 Quầy Hinoki 3D & Chuỗi Lạnh Toyosu',
     },
   },
 };

@@ -166,3 +166,64 @@ export const CounterBuyoutIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }
     <path strokeLinecap="round" d="M6 10v8M18 10v8M9 14h6" />
   </svg>
 );
+
+export const FlameSearIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M12.3 3.2c.4 2.7-1.1 4.4-2.4 5.9-1.4 1.6-2.4 3.1-2.4 5.2a4.8 4.8 0 0 0 9.6 0c0-2.7-1.6-4.7-2.6-6.2-.4 1.4-1.3 2.1-2.1 2.1.5-2.1 1.4-4.2-.1-7Z"
+    />
+  </svg>
+);
+
+export const CameraTheaterIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <rect x="3" y="6" width="18" height="12" rx="1.5" />
+    <path strokeLinecap="round" d="M7 18v2M17 18v2M8 10h8M8 14h5" />
+  </svg>
+);
+
+export const EyePovIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+    <circle cx="12" cy="12" r="2.7" />
+  </svg>
+);
+
+export const MacroLensIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="7.5" />
+    <circle cx="12" cy="12" r="3" />
+    <path strokeLinecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2" />
+  </svg>
+);
+
+export const LockSeatIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+    <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" />
+    <path strokeLinecap="round" d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" />
+    <circle cx="12" cy="15.2" r="1.1" fill="currentColor" />
+  </svg>
+);
+
+export const VolumeOnIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 9.5H8l4.5-3.8v12.6L8 14.5H4.5v-5Z" />
+    <path strokeLinecap="round" d="M16 9a4.5 4.5 0 0 1 0 6M18.6 6.8a7.6 7.6 0 0 1 0 10.4" />
+  </svg>
+);
+
+export const VolumeOffIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 9.5H8l4.5-3.8v12.6L8 14.5H4.5v-5Z" />
+    <path strokeLinecap="round" d="m16 9.5 5 5M21 9.5l-5 5" />
+  </svg>
+);
+
+export const ResetSparkIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={className} aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2L4.5 9" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 4.8V9h4.2" />
+  </svg>
+);
