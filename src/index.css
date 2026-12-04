@@ -90,18 +90,22 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overscroll-behavior: contain;
     overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --ease-silky: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body {
     margin: 0;
     min-height: 100vh;
+    overscroll-behavior: contain;
     overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1), color 260ms cubic-bezier(0.22, 1, 0.36, 1);
     /* Tactile handmade Kyoto Washi paper / Sumi lacquer subtle fibers */
     background-image:
       radial-gradient(ellipse at 18% 8%, var(--washi-glow), transparent 52%),
@@ -121,6 +125,25 @@
         var(--washi-fiber-b) 84px
       );
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+main > section:not(:first-of-type) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

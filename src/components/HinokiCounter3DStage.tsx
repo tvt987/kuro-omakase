@@ -22,6 +22,13 @@ import {
   type HinokiSeatId,
   type JukuseiCourseState,
 } from '../engines/hinoki3dEngine';
+import {
+  createFpsTelemetryMeter,
+  getReducedMotionScale,
+  shouldRunAnimationLoop,
+  WAVE9_STAGE_CONTROL_EVENT,
+  type Wave9StageControlDetail,
+} from '../engines/wave9Studio';
 import type { Lang } from '../i18n/translations';
 import {
   AlertIcon,
@@ -535,10 +542,17 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
     suggested?: HinokiSeatId[];
   } | null>(null);
   const [webglError, setWebglError] = useState<boolean>(false);
+  const [isSimPaused, setIsSimPaused] = useState<boolean>(false);
 
   // Refs synced into the 60fps Three.js loop without recreating the WebGL context
   const cameraModeRef = useRef<HinokiCameraMode>(cameraMode);
   const themeRef = useRef<'dark' | 'light'>(theme);
+  const langRef = useRef<Lang>(lang);
+  const isSimPausedRef = useRef<boolean>(false);
+  const reducedMotionRef = useRef<boolean>(false);
+  const fpsTextRef = useRef<HTMLSpanElement | null>(null);
+  const fpsDotRef = useRef<HTMLSpanElement | null>(null);
+  const syncLoopStateRef = useRef<(() => void) | null>(null);
   const isSearingRef = useRef<boolean>(false);
   const searProgressRef = useRef<number>(searProgress);
   const searAnimStartRef = useRef<number>(0);
@@ -580,6 +594,15 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    isSimPausedRef.current = isSimPaused;
+    syncLoopStateRef.current?.();
+  }, [isSimPaused]);
 
   useEffect(() => {
     courseStateRef.current = jukuseiState;
@@ -629,6 +652,20 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
     }
     sceneControllerRef.current?.resetOrbit();
   }, []);
+
+  useEffect(() => {
+    const onStudioControl = (event: Event) => {
+      const detail = (event as CustomEvent<Wave9StageControlDetail>).detail;
+      if (!detail) return;
+      if (detail.action === 'toggle-pause') {
+        setIsSimPaused((prev) => !prev);
+      } else if (detail.action === 'reset-camera') {
+        handleCameraSwitch('counter_theater');
+      }
+    };
+    window.addEventListener(WAVE9_STAGE_CONTROL_EVENT, onStudioControl);
+    return () => window.removeEventListener(WAVE9_STAGE_CONTROL_EVENT, onStudioControl);
+  }, [handleCameraSwitch]);
 
   const handleTriggerBinchotanSear = useCallback(() => {
     if (soundEnabled) {
@@ -1906,41 +1943,143 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
     resizeObserver.observe(container);
 
     // -------------------------------------------------------------------------
-    // 60FPS ANIMATION LOOP
+    // 60FPS / 120HZ LIFECYCLE-GATED ANIMATION LOOP
     // -------------------------------------------------------------------------
     let rafId = 0;
     let lastTime = performance.now();
+    let elapsedSec = 0;
     let lastSearUiSync = 0;
+    let isTabVisible = !document.hidden;
+    let isInViewport = true;
+    const fpsMeter = createFpsTelemetryMeter(500);
+    fpsMeter.reset(lastTime);
+
+    const reducedMotionQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    reducedMotionRef.current = Boolean(reducedMotionQuery?.matches);
+    const onReducedMotionChange = (ev: MediaQueryListEvent) => {
+      reducedMotionRef.current = ev.matches;
+    };
+    reducedMotionQuery?.addEventListener('change', onReducedMotionChange);
+
+    // Pre-allocated scratch math objects for zero per-frame GC allocation
+    const baseOffsetVec = new THREE.Vector3();
+    const sphericalScratch = new THREE.Spherical();
+    const presetTargetVec = new THREE.Vector3();
+    const desiredPosVec = new THREE.Vector3();
+    const sparkEulerScratch = new THREE.Euler();
+
+    const pauseLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (fpsTextRef.current) {
+        fpsTextRef.current.textContent = fpsMeter.formatPaused(langRef.current);
+      }
+      if (fpsDotRef.current) {
+        fpsDotRef.current.style.backgroundColor = 'var(--accent-hinoki)';
+      }
+    };
+
+    const resumeLoop = () => {
+      if (
+        rafId !== 0 ||
+        !shouldRunAnimationLoop({
+          tabVisible: isTabVisible,
+          inViewport: isInViewport,
+          userPaused: isSimPausedRef.current,
+        })
+      ) {
+        return;
+      }
+      lastTime = performance.now();
+      fpsMeter.reset(lastTime);
+      if (fpsDotRef.current) {
+        fpsDotRef.current.style.backgroundColor = 'var(--accent-moss)';
+      }
+      rafId = window.requestAnimationFrame(animate);
+    };
+
+    const syncLoopState = () => {
+      if (
+        shouldRunAnimationLoop({
+          tabVisible: isTabVisible,
+          inViewport: isInViewport,
+          userPaused: isSimPausedRef.current,
+        })
+      ) {
+        resumeLoop();
+      } else {
+        pauseLoop();
+      }
+    };
+    syncLoopStateRef.current = syncLoopState;
+
+    const onVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      syncLoopState();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              if (!entry) return;
+              isInViewport = entry.isIntersecting;
+              syncLoopState();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    intersectionObserver?.observe(container);
 
     const animate = (now: number) => {
+      if (
+        !shouldRunAnimationLoop({
+          tabVisible: isTabVisible,
+          inViewport: isInViewport,
+          userPaused: isSimPausedRef.current,
+        })
+      ) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const safeDt = Math.max(0.001, dt);
       lastTime = now;
-      const elapsedSec = now * 0.001;
+      const motionScale = getReducedMotionScale(reducedMotionRef.current);
+      elapsedSec += safeDt * motionScale;
+
+      const fpsSample = fpsMeter.sample(now);
+      if (fpsSample && fpsTextRef.current) {
+        fpsTextRef.current.textContent = fpsSample.label;
+      }
 
       // 1. Smooth damped camera transition + subtle user orbit
       const preset = HINOKI_CAMERA_PRESETS[cameraModeRef.current];
-      const damp = 1 - Math.exp(-5.4 * dt);
+      const damp = 1 - Math.exp(-5.4 * safeDt);
       currentAzimuthOffset += (targetAzimuthOffset - currentAzimuthOffset) * damp;
       currentPolarOffset += (targetPolarOffset - currentPolarOffset) * damp;
 
-      const baseOffset = new THREE.Vector3(
+      baseOffsetVec.set(
         preset.position.x - preset.target.x,
         preset.position.y - preset.target.y,
         preset.position.z - preset.target.z
       );
-      const spherical = new THREE.Spherical().setFromVector3(baseOffset);
-      spherical.theta += currentAzimuthOffset;
-      spherical.phi = Math.max(0.28, Math.min(Math.PI * 0.48, spherical.phi + currentPolarOffset));
-      const desiredPos = new THREE.Vector3().setFromSpherical(spherical).add(
-        new THREE.Vector3(preset.target.x, preset.target.y, preset.target.z)
-      );
+      sphericalScratch.setFromVector3(baseOffsetVec);
+      sphericalScratch.theta += currentAzimuthOffset;
+      sphericalScratch.phi = Math.max(0.28, Math.min(Math.PI * 0.48, sphericalScratch.phi + currentPolarOffset));
+      presetTargetVec.set(preset.target.x, preset.target.y, preset.target.z);
+      desiredPosVec.setFromSpherical(sphericalScratch).add(presetTargetVec);
 
-      camera.position.lerp(desiredPos, damp);
-      currentTarget.lerp(
-        new THREE.Vector3(preset.target.x, preset.target.y, preset.target.z),
-        damp
-      );
+      camera.position.lerp(desiredPosVec, damp);
+      currentTarget.lerp(presetTargetVec, damp);
       if (Math.abs(camera.fov - preset.fov) > 0.05) {
         camera.fov += (preset.fov - camera.fov) * damp;
         camera.updateProjectionMatrix();
@@ -1949,10 +2088,11 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
 
       // 2. Subtle Kyoto architectural ambiance (Indigo Noren sway & Hearth fire flicker)
       norenPanels.forEach((panel, idx) => {
-        panel.rotation.x = Math.sin(elapsedSec * 0.85 + idx * 0.9) * 0.035;
+        panel.rotation.x = Math.sin(elapsedSec * 0.85 + idx * 0.9) * 0.035 * motionScale;
       });
-      hearthLight.intensity = 1.9 + Math.sin(elapsedSec * 9.5) * 0.35 + Math.cos(elapsedSec * 14) * 0.2;
-      glowingCharcoalMat.emissiveIntensity = 1.7 + Math.sin(elapsedSec * 7.2) * 0.35;
+      hearthLight.intensity =
+        1.9 + (Math.sin(elapsedSec * 9.5) * 0.35 + Math.cos(elapsedSec * 14) * 0.2) * motionScale;
+      glowingCharcoalMat.emissiveIntensity = 1.7 + Math.sin(elapsedSec * 7.2) * 0.35 * motionScale;
 
       // 3. Active Binchōtan Torch Sear Progression + Ember Sweeping
       if (isSearingRef.current) {
@@ -2010,7 +2150,7 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
       // 4. Integrate Ember Burst Particle Kinematics (Points + 48 True 3D Glowing Spark Shards)
       const nextEmbers: EmberParticleState[] = [];
       for (let i = 0; i < emberParticles.length; i += 1) {
-        const stepped = stepEmberParticle(emberParticles[i]!, dt, 0.028);
+        const stepped = stepEmberParticle(emberParticles[i]!, safeDt, 0.028);
         if (stepped.age < stepped.maxAge && stepped.heat > 0.04) {
           nextEmbers.push(stepped);
         }
@@ -2040,7 +2180,8 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
           dummyPos.set(p.x, p.y, p.z);
           const s = (0.55 + p.heat * 1.15) * (isSearingRef.current ? 1.25 : 0.9);
           dummyScale.set(s * 0.65, s * 1.85, s * 0.65);
-          dummyQuat.setFromEuler(new THREE.Euler(p.age * 5, p.age * 7, p.vx * 3));
+          sparkEulerScratch.set(p.age * 5, p.age * 7, p.vx * 3);
+          dummyQuat.setFromEuler(sparkEulerScratch);
           dummyMatrix.compose(dummyPos, dummyQuat, dummyScale);
           sparkShardMesh.setMatrixAt(i, dummyMatrix);
           sparkColor.setRGB(1.0, 0.35 + p.heat * 0.62, 0.06 + Math.pow(p.heat, 1.8) * 0.72);
@@ -2063,7 +2204,7 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
       for (let i = 0; i < MAX_SMOKE; i += 1) {
         const wisp = smokeWisps[i];
         if (wisp && smokeActive) {
-          wisp.age += dt;
+          wisp.age += safeDt;
           if (wisp.age >= wisp.maxAge) {
             wisp.age = 0;
             wisp.x = GETA_ORIGIN.x - 0.05 + ((i * 19) % 10) * 0.011;
@@ -2071,7 +2212,7 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
             wisp.z = GETA_ORIGIN.z + (((i * 7) % 5) - 2) * 0.014;
           }
           const life = wisp.age / wisp.maxAge;
-          wisp.y += wisp.vy * dt;
+          wisp.y += wisp.vy * safeDt;
           const swayX = Math.sin(elapsedSec * 1.9 + wisp.phase) * 0.032 * life;
           const swayZ = Math.cos(elapsedSec * 1.5 + wisp.phase) * 0.024 * life;
           const fade = Math.sin(life * Math.PI) * (isSearingRef.current ? 0.95 : 0.45);
@@ -2088,10 +2229,14 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
       renderer.render(scene, camera);
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    syncLoopState();
 
     return () => {
+      syncLoopStateRef.current = null;
       window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      intersectionObserver?.disconnect();
+      reducedMotionQuery?.removeEventListener('change', onReducedMotionChange);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
@@ -2160,7 +2305,7 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
               {openSeatsCount}/14 {isVi ? 'TRỐNG' : 'OPEN'}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span
               className="hidden font-mono-num text-[10px] tracking-[0.08em] sm:inline"
               style={{ color: 'var(--text-muted)' }}
@@ -2172,6 +2317,41 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
               style={{ color: 'var(--accent-hinoki-deep)' }}
             >
               {selectedWaveLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsSimPaused((prev) => !prev)}
+              aria-pressed={isSimPaused}
+              data-testid="hinoki-3d-pause-toggle"
+              title={isVi ? 'Tạm dừng / Chạy 3D (Space)' : 'Play / Pause 3D (Space)'}
+              className="font-mono-num cursor-pointer border px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase transition-colors hover:opacity-80"
+              style={{
+                borderColor: 'var(--border-hairline)',
+                backgroundColor: 'var(--bg-elevated)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {isSimPaused ? (isVi ? 'CHẠY' : 'PLAY') : (isVi ? 'DỪNG' : 'PAUSE')}
+            </button>
+            {/* Throttled 500ms Live FPS / Frame-Time Telemetry Pill */}
+            <span
+              data-testid="fps-telemetry-pill"
+              aria-label={isVi ? 'Thông số khung hình 3D trực tiếp' : 'Live 3D FPS and Frame-Time telemetry'}
+              className="font-mono-num inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] font-semibold"
+              style={{
+                borderColor: 'var(--border-hairline)',
+                backgroundColor: 'var(--bg-elevated)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span
+                ref={fpsDotRef}
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: isSimPaused ? 'var(--accent-hinoki)' : 'var(--accent-moss)',
+                }}
+              />
+              <span ref={fpsTextRef}>60 FPS · 16.7ms</span>
             </span>
           </div>
         </div>

@@ -32,6 +32,15 @@ import { TRANSLATIONS, type Lang } from './i18n/translations';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
+import {
+  StudioShortcutLegend,
+  type StudioShortcutItem,
+} from './components/StudioShortcutLegend';
+import {
+  dispatchWave9StageControl,
+  extractShortcutEventLike,
+  resolveStudioShortcut,
+} from './engines/wave9Studio';
 
 const FloorplanSection = lazy(() =>
   import('./components/FloorplanSection').then((mod) => ({ default: mod.FloorplanSection }))
@@ -97,6 +106,16 @@ function readStoredValue<T extends string>(key: string, allowed: readonly T[], f
   return fallback;
 }
 
+const KURO_SECTION_IDS = ['top', 'floorplan', 'menus', 'checkout'] as const;
+
+const KURO_SHORTCUT_ITEMS: readonly StudioShortcutItem[] = [
+  { keys: '1-4', labelEn: 'Jump Core Sections', labelVi: 'Chuyển nhanh phân khu' },
+  { keys: 'Space', labelEn: 'Play / Pause 3D Counter', labelVi: 'Chạy / Tạm dừng Quầy 3D' },
+  { keys: 'R', labelEn: 'Reset 3D Camera', labelVi: 'Đặt lại góc nhìn 3D' },
+  { keys: 'L', labelEn: 'Toggle EN / VI', labelVi: 'Đổi ngôn ngữ EN / VI' },
+  { keys: '?', labelEn: 'Shortcut Legend', labelVi: 'Bảng phím tắt' },
+];
+
 export const App: React.FC = () => {
   const upcomingDates = useMemo(() => getUpcomingDates(14), []);
   const initialDate = upcomingDates[0] ?? '2026-11-27';
@@ -108,6 +127,7 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     readStoredValue(THEME_STORAGE_KEY, ['dark', 'light'], 'dark')
   );
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState<boolean>(false);
 
   const [reservations, setReservations] = useState<ReservationRecord[]>(() => loadReservations());
 
@@ -161,6 +181,38 @@ export const App: React.FC = () => {
       // Ignore
     }
   }, [currency]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (activeInvitation) return;
+      const action = resolveStudioShortcut(
+        extractShortcutEventLike(e),
+        KURO_SECTION_IDS.length,
+        shortcutHelpOpen
+      );
+      if (!action) return;
+      if (action.type === 'toggle-pause') {
+        e.preventDefault();
+        dispatchWave9StageControl('toggle-pause');
+      } else if (action.type === 'reset-camera') {
+        dispatchWave9StageControl('reset-camera');
+      } else if (action.type === 'toggle-lang') {
+        setLang((prev) => (prev === 'en' ? 'vi' : 'en'));
+      } else if (action.type === 'toggle-help') {
+        e.preventDefault();
+        setShortcutHelpOpen((prev) => !prev);
+      } else if (action.type === 'close-help') {
+        setShortcutHelpOpen(false);
+      } else if (action.type === 'section') {
+        const targetId = KURO_SECTION_IDS[action.index - 1];
+        if (targetId) {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutHelpOpen, activeInvitation]);
 
   const t = TRANSLATIONS[lang];
 
@@ -460,6 +512,14 @@ export const App: React.FC = () => {
       </main>
 
       <Footer t={t} />
+
+      <StudioShortcutLegend
+        lang={lang}
+        open={shortcutHelpOpen}
+        onToggle={() => setShortcutHelpOpen((prev) => !prev)}
+        onClose={() => setShortcutHelpOpen(false)}
+        items={KURO_SHORTCUT_ITEMS}
+      />
 
       {activeInvitation && (
         <Suspense fallback={null}>

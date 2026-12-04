@@ -148,6 +148,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     <img
                       src={course.image}
                       alt={lang === 'vi' ? course.nameVi : course.nameEn}
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>
