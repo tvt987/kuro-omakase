@@ -124,7 +124,7 @@ export const InvitationModal: React.FC<InvitationModalProps> = ({
       <div className="my-auto w-full max-w-3xl space-y-4">
         {/* Top Action Ribbon (hidden on print) */}
         <div
-          className="no-print flex flex-wrap items-center justify-between gap-2 border p-3 backdrop-blur-md"
+          className="no-print flex flex-wrap items-center justify-between gap-2 border p-3"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--border-strong)',
