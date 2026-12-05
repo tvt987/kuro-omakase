@@ -2485,14 +2485,16 @@ export function createGinzaSanctuary3D(
   };
 
   const onWheel = (e: WheelEvent) => {
+    if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
     if (Math.abs(e.deltaY) < 1) return;
+    e.preventDefault();
     orbitZoom = Math.max(0.76, Math.min(1.32, orbitZoom + e.deltaY * 0.00055));
   };
 
   canvasEl.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
-  canvasEl.addEventListener('wheel', onWheel, { passive: true });
+  canvasEl.addEventListener('wheel', onWheel, { passive: false });
 
   // -------------------------------------------------------------------------
   // 11. Zero-Allocation Frame Loop via StudioStageRuntime
