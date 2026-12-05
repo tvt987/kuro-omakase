@@ -240,6 +240,20 @@ main > section:not(:first-of-type) {
   cursor: pointer;
 }
 
+/* High-contrast (>= 10:1) smoked obsidian HUD overlay for persistent 3D Hero Stage (zero WebGL blur stall) */
+.kuro-hud-glass {
+  background-color: rgba(14, 12, 10, 0.92);
+  border-color: rgba(212, 180, 131, 0.36);
+  color: #f6f1e7;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.kuro-masthead {
+  background-color: rgba(13, 11, 9, 0.96);
+  border-color: rgba(212, 180, 131, 0.24);
+  color: #f6f1e7;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 7px;

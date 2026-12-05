@@ -6,9 +6,21 @@ public sealed class MenuCustomizationEngine
 {
     public const long Seasonal18CoursePricePerGuestVnd = 5_400_000;
     public const decimal ExchangeRateVndPerUsd = 25_000m;
+    public const decimal ExchangeRateVndPerJpy = 165m;
+    public const decimal ExchangeRateVndPerSgd = 18_750m;
     public const decimal ServiceChargeRate = 0.05m;
     public const decimal VatRate = 0.10m;
     public const decimal DepositRate = 0.30m;
+
+    public static decimal ConvertVndToCurrency(long amountVnd, string currencyCode) =>
+        currencyCode.Trim().ToUpperInvariant() switch
+        {
+            "VND" => amountVnd,
+            "JPY" => Math.Round(amountVnd / ExchangeRateVndPerJpy, 0, MidpointRounding.AwayFromZero),
+            "USD" => Math.Round(amountVnd / ExchangeRateVndPerUsd, 2, MidpointRounding.AwayFromZero),
+            "SGD" => Math.Round(amountVnd / ExchangeRateVndPerSgd, 2, MidpointRounding.AwayFromZero),
+            _ => throw new ArgumentException($"Unsupported currency '{currencyCode}'.", nameof(currencyCode))
+        };
 
     public static readonly IReadOnlyList<string> SupportedAllergens =
     [

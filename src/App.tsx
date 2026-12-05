@@ -1,18 +1,44 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import type { HinokiSeatId } from './engines/hinoki3dEngine';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  evaluateCourseForDietary,
-  type CourseId,
-  type DietaryTag,
-  type PairingId,
-} from './engines/menu';
-import { mergeLabNoteIntoGuestNotes } from './engines/pairingAllergenEngine';
-import { calculateReservationPricing, type CurrencyCode } from './engines/pricing';
+  probeSameOriginLiveApi,
+  resolveInitialApiMode,
+  submitPrivateSeatHold,
+  type ActiveSeatHold,
+  type ApiConnectionMode,
+  type HoldIdempotencyRecord,
+  type SeatHoldLockResponse,
+} from './engines/apiClient';
 import {
-  deleteReservation,
+  computeJukuseiCourseState,
+  deriveReservedHinokiSeats,
+  getHinokiSeatStatuses,
+  selectSeatPairForAnchor,
+  type HinokiSeatId,
+} from './engines/hinoki3dEngine';
+import type { DietaryTag } from './engines/menu';
+import {
+  computeSupplementsPerGuestVnd,
+  evaluateCourseSommelierRadar,
+  getCourseTelemetryByOrder,
+  getSeasonalMenuById,
+  type CourseSupplementId,
+  type GinzaCameraMode,
+  type GinzaLightingMood,
+  type SeasonalMenuId,
+} from './engines/omakaseWorkbenchEngine';
+import {
+  evaluatePairingAndAllergens,
+  type PairingFlightTierId,
+} from './engines/pairingAllergenEngine';
+import {
+  SUPPORTED_CURRENCIES,
+  calculateReservationPricing,
+  type CurrencyCode,
+} from './engines/pricing';
+import type { BeveragePairingMode } from './engines/provenanceSommelierEngine';
+import {
   generateBookingCode,
   loadReservations,
-  saveReservation,
   type GuestDetails,
   type ReservationRecord,
 } from './engines/reservation';
@@ -28,6 +54,11 @@ import {
   validateSeatSelection,
   type SeatingWaveId,
 } from './engines/seating';
+import {
+  dispatchWave9StageControl,
+  extractShortcutEventLike,
+  resolveStudioShortcut,
+} from './engines/wave9Studio';
 import { TRANSLATIONS, type Lang } from './i18n/translations';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
@@ -36,45 +67,62 @@ import {
   StudioShortcutLegend,
   type StudioShortcutItem,
 } from './components/StudioShortcutLegend';
-import {
-  dispatchWave9StageControl,
-  extractShortcutEventLike,
-  resolveStudioShortcut,
-} from './engines/wave9Studio';
 
+// Strictly lazy-loaded deep workbench studios (keeps initial entry JS lean <= 65 kB!)
 const FloorplanSection = lazy(() =>
-  import('./components/FloorplanSection').then((mod) => ({ default: mod.FloorplanSection }))
+  import('./components/FloorplanSection').then((m) => ({ default: m.FloorplanSection }))
 );
-const MenuSection = lazy(() =>
-  import('./components/MenuSection').then((mod) => ({ default: mod.MenuSection }))
-);
-const ProvenanceSommelierLab = lazy(() =>
-  import('./components/ProvenanceSommelierLab').then((mod) => ({
-    default: mod.ProvenanceSommelierLab,
+const SeasonalKaisekiBuilder = lazy(() =>
+  import('./components/SeasonalKaisekiBuilder').then((m) => ({
+    default: m.SeasonalKaisekiBuilder,
   }))
 );
-const PairingAllergenLab = lazy(() =>
-  import('./components/PairingAllergenLab').then((mod) => ({ default: mod.PairingAllergenLab }))
-);
-const CheckoutSection = lazy(() =>
-  import('./components/CheckoutSection').then((mod) => ({ default: mod.CheckoutSection }))
-);
-const InvitationsVaultSection = lazy(() =>
-  import('./components/InvitationsVaultSection').then((mod) => ({
-    default: mod.InvitationsVaultSection,
+const KikisakeSommelierStudio = lazy(() =>
+  import('./components/KikisakeSommelierStudio').then((m) => ({
+    default: m.KikisakeSommelierStudio,
   }))
 );
-const InvitationModal = lazy(() =>
-  import('./components/InvitationModal').then((mod) => ({ default: mod.InvitationModal }))
+const OmakaseComparatorDrawer = lazy(() =>
+  import('./components/OmakaseComparatorDrawer').then((m) => ({
+    default: m.OmakaseComparatorDrawer,
+  }))
+);
+const SeatHoldAndDossierStudio = lazy(() =>
+  import('./components/SeatHoldAndDossierStudio').then((m) => ({
+    default: m.SeatHoldAndDossierStudio,
+  }))
+);
+const PrintableCalligraphyDossier = lazy(() =>
+  import('./components/PrintableCalligraphyDossier').then((m) => ({
+    default: m.PrintableCalligraphyDossier,
+  }))
 );
 
-const THEME_STORAGE_KEY = 'kuro_omakase_theme_v3';
+const THEME_STORAGE_KEY = 'kuro_omakase_theme_v5';
 const LANG_STORAGE_KEY = 'kuro_omakase_lang_v1';
-const CURRENCY_STORAGE_KEY = 'kuro_omakase_currency_v1';
+const CURRENCY_STORAGE_KEY = 'kuro_omakase_currency_v5';
+const HOLDS_STORAGE_KEY = 'kuro_omakase_holds_v5';
 
-const WashiSectionFallback: React.FC<{ id: string; label: string }> = ({ id, label }) => (
-  <section id={id} aria-busy="true" className="no-print tatami-rule py-14">
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+const KURO_SECTION_IDS = [
+  'top',
+  'floorplan',
+  'kaiseki-builder',
+  'sommelier-studio',
+  'comparator-band',
+  'hold-dossier',
+] as const;
+
+const KURO_SHORTCUT_ITEMS: readonly StudioShortcutItem[] = [
+  { keys: '1-6', labelEn: 'Jump 6 Workbench Studios', labelVi: 'Chuyển nhanh 6 phân khu' },
+  { keys: 'Space', labelEn: 'Play / Pause 3D Counter', labelVi: 'Chạy / Tạm dừng Quầy 3D' },
+  { keys: 'R', labelEn: 'Reset 3D Camera', labelVi: 'Đặt lại góc nhìn 3D' },
+  { keys: 'L', labelEn: 'Toggle EN / VI', labelVi: 'Đổi ngôn ngữ EN / VI' },
+  { keys: '?', labelEn: 'Shortcut Legend', labelVi: 'Bảng phím tắt' },
+];
+
+const StudioBandFallback: React.FC<{ id: string; label: string }> = ({ id, label }) => (
+  <section id={id} aria-busy="true" className="no-print tatami-rule py-12">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="washi-card flex items-center justify-between p-6">
         <span
           className="font-mono-num text-[11px] font-semibold tracking-[0.16em] uppercase"
@@ -82,11 +130,7 @@ const WashiSectionFallback: React.FC<{ id: string; label: string }> = ({ id, lab
         >
           {label}
         </span>
-        <span
-          className="font-jp-serif text-xs"
-          style={{ color: 'var(--text-muted)' }}
-          aria-hidden="true"
-        >
+        <span className="font-jp-serif text-xs" style={{ color: 'var(--text-muted)' }}>
           準備中
         </span>
       </div>
@@ -106,31 +150,62 @@ function readStoredValue<T extends string>(key: string, allowed: readonly T[], f
   return fallback;
 }
 
-const KURO_SECTION_IDS = ['top', 'floorplan', 'menus', 'checkout'] as const;
+function loadActiveHolds(): Record<string, ActiveSeatHold> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(HOLDS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, ActiveSeatHold>;
+    const now = Date.now();
+    const cleaned: Record<string, ActiveSeatHold> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && typeof v.holdId === 'string' && typeof v.expiresAtMs === 'number' && v.expiresAtMs > now) {
+        cleaned[k] = v;
+      }
+    }
+    return cleaned;
+  } catch {
+    return {};
+  }
+}
 
-const KURO_SHORTCUT_ITEMS: readonly StudioShortcutItem[] = [
-  { keys: '1-4', labelEn: 'Jump Core Sections', labelVi: 'Chuyển nhanh phân khu' },
-  { keys: 'Space', labelEn: 'Play / Pause 3D Counter', labelVi: 'Chạy / Tạm dừng Quầy 3D' },
-  { keys: 'R', labelEn: 'Reset 3D Camera', labelVi: 'Đặt lại góc nhìn 3D' },
-  { keys: 'L', labelEn: 'Toggle EN / VI', labelVi: 'Đổi ngôn ngữ EN / VI' },
-  { keys: '?', labelEn: 'Shortcut Legend', labelVi: 'Bảng phím tắt' },
-];
+function legacyToHinokiSeat(legacyId: string): HinokiSeatId | null {
+  if (!legacyId.startsWith('C')) return null;
+  const num = Number(legacyId.slice(1));
+  if (num >= 1 && num <= 10) {
+    return `S${String(num).padStart(2, '0')}` as HinokiSeatId;
+  }
+  return null;
+}
 
 export const App: React.FC = () => {
   const upcomingDates = useMemo(() => getUpcomingDates(14), []);
-  const initialDate = upcomingDates[0] ?? '2026-11-27';
+  const initialDate = upcomingDates[0] ?? '2026-12-05';
 
+  // Core Localization, Multi-Currency (JPY/USD/VND/SGD) & Theme
   const [lang, setLang] = useState<Lang>(() => readStoredValue(LANG_STORAGE_KEY, ['en', 'vi'], 'en'));
   const [currency, setCurrency] = useState<CurrencyCode>(() =>
-    readStoredValue(CURRENCY_STORAGE_KEY, ['VND', 'USD'], 'VND')
+    readStoredValue(CURRENCY_STORAGE_KEY, SUPPORTED_CURRENCIES, 'JPY')
   );
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     readStoredValue(THEME_STORAGE_KEY, ['dark', 'light'], 'dark')
   );
-  const [shortcutHelpOpen, setShortcutHelpOpen] = useState<boolean>(false);
+  const [apiMode, setApiMode] = useState<ApiConnectionMode>(resolveInitialApiMode);
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
 
-  const [reservations, setReservations] = useState<ReservationRecord[]>(() => loadReservations());
+  // Persistent 3D Sanctuary Camera, Lighting & Sculpted Course State
+  const [cameraMode, setCameraMode] = useState<GinzaCameraMode>('master-wide');
+  const [lightingMood, setLightingMood] = useState<GinzaLightingMood>('ginza-service');
+  const [activeSeatId, setActiveSeatId] = useState<HinokiSeatId>('S06');
+  const [hoveredSeatId, setHoveredSeatId] = useState<HinokiSeatId | null>(null);
+  const [activeCourseOrder, setActiveCourseOrder] = useState<number>(11); // Course 11: Kishu Charcoal-Kissed Otoro
+  const [agingDay, setAgingDay] = useState<number>(10);
+  const [searProgress, setSearProgress] = useState<number>(0.18);
+  const [emberBurstNonce, setEmberBurstNonce] = useState<number>(0);
+  const [sakeTempC, setSakeTempC] = useState<number>(10);
 
+  // Seating & Floorplan 2D <-> 3D Synchronized State
+  const [reservations] = useState<ReservationRecord[]>(() => loadReservations());
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
   const [selectedWave, setSelectedWave] = useState<SeatingWaveId>('wave-1800');
   const [partySize, setPartySize] = useState<number>(2);
@@ -139,10 +214,28 @@ export const App: React.FC = () => {
     return suggestOptimalSeats(2, initialOccupied, false);
   });
 
-  const [courseId, setCourseId] = useState<CourseId>('kaze');
-  const [pairingId, setPairingId] = useState<PairingId>('sake-curated');
+  // 4 Seasonal Menus, Supplements, Allergens & Kikisake-shi Pairing State
+  const [seasonalMenuId, setSeasonalMenuId] = useState<SeasonalMenuId>('winter-hon-maguro');
+  const [comparedMenuIds, setComparedMenuIds] = useState<SeasonalMenuId[]>([
+    'autumn-matsutake',
+    'winter-hon-maguro',
+    'executive-bespoke',
+  ]);
+  const [supplementIds, setSupplementIds] = useState<CourseSupplementId[]>([]);
   const [dietaryFilters, setDietaryFilters] = useState<DietaryTag[]>([]);
+  const [pairingTierId, setPairingTierId] = useState<PairingFlightTierId>('junmai_daiginjo');
+  const [beverageMode, setBeverageMode] = useState<BeveragePairingMode>('artisanal_sake');
 
+  // 72h Private Counter Seat Hold + 409 Conflict Ledger + Drawers (NEVER unmount 3D stage!)
+  const [activeHolds, setActiveHolds] = useState<Record<string, ActiveSeatHold>>(loadActiveHolds);
+  const [idempotencyLedger, setIdempotencyLedger] = useState<Record<string, HoldIdempotencyRecord>>(
+    {}
+  );
+  const [lastLockResponse, setLastLockResponse] = useState<SeatHoldLockResponse | null>(null);
+  const [holdNonce, setHoldNonce] = useState<number>(1);
+  const [draftBookingCode, setDraftBookingCode] = useState<string>(() =>
+    generateBookingCode(initialDate)
+  );
   const [guest, setGuest] = useState<GuestDetails>({
     fullName: '',
     email: '',
@@ -150,12 +243,10 @@ export const App: React.FC = () => {
     occasion: 'quiet_evening',
     notes: '',
   });
+  const [comparatorDrawerOpen, setComparatorDrawerOpen] = useState(false);
+  const [calligraphyDossierOpen, setCalligraphyDossierOpen] = useState(false);
 
-  const [draftBookingCode, setDraftBookingCode] = useState<string>(() =>
-    generateBookingCode(initialDate)
-  );
-  const [activeInvitation, setActiveInvitation] = useState<ReservationRecord | null>(null);
-
+  // Sync theme, lang, currency & active holds cleanly
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -183,8 +274,17 @@ export const App: React.FC = () => {
   }, [currency]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(HOLDS_STORAGE_KEY, JSON.stringify(activeHolds));
+    } catch {
+      // Ignore
+    }
+  }, [activeHolds]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeInvitation) return;
+      if (calligraphyDossierOpen || comparatorDrawerOpen) return;
       const action = resolveStudioShortcut(
         extractShortcutEventLike(e),
         KURO_SECTION_IDS.length,
@@ -212,36 +312,50 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcutHelpOpen, activeInvitation]);
+  }, [shortcutHelpOpen, calligraphyDossierOpen, comparatorDrawerOpen]);
 
   const t = TRANSLATIONS[lang];
+
+  // Derived 2D + 3D Synchronized Seat State
+  const currentHoldList = useMemo(
+    () =>
+      Object.values(activeHolds).filter(
+        (h) => h.diningDate === selectedDate && h.seatingWindow === selectedWave
+      ),
+    [activeHolds, selectedDate, selectedWave]
+  );
+
+  const currentHoldSeatIds = useMemo(
+    () => currentHoldList.flatMap((h) => h.seatIds),
+    [currentHoldList]
+  );
 
   const occupiedSeatIds = useMemo(
     () => getOccupiedSeatIds(selectedDate, selectedWave, reservations),
     [selectedDate, selectedWave, reservations]
   );
 
+  const reservedHinokiSeats = useMemo(
+    () => deriveReservedHinokiSeats(occupiedSeatIds, currentHoldSeatIds),
+    [occupiedSeatIds, currentHoldSeatIds]
+  );
+
+  const selectedHinokiSeats = useMemo<HinokiSeatId[]>(() => {
+    const mapped = selectedSeatIds
+      .map(legacyToHinokiSeat)
+      .filter((s): s is HinokiSeatId => s !== null);
+    if (mapped.length > 0) return mapped;
+    return selectSeatPairForAnchor(activeSeatId, partySize >= 2 ? 2 : 1, reservedHinokiSeats);
+  }, [selectedSeatIds, activeSeatId, partySize, reservedHinokiSeats]);
+
+  const seatSnapshots = useMemo(
+    () => getHinokiSeatStatuses(reservedHinokiSeats, selectedHinokiSeats),
+    [reservedHinokiSeats, selectedHinokiSeats]
+  );
+
   const seatValidation = useMemo(
     () => validateSeatSelection(selectedSeatIds, partySize, occupiedSeatIds),
     [selectedSeatIds, partySize, occupiedSeatIds]
-  );
-
-  const dietaryEvaluation = useMemo(
-    () => evaluateCourseForDietary(courseId, dietaryFilters, pairingId),
-    [courseId, dietaryFilters, pairingId]
-  );
-
-  const isPrivateTatami = selectedSeatIds.includes(TATAMI_SEAT_ID);
-
-  const pricing = useMemo(
-    () =>
-      calculateReservationPricing({
-        courseId,
-        pairingId,
-        guestCount: partySize,
-        isPrivateTatami,
-      }),
-    [courseId, pairingId, partySize, isPrivateTatami]
   );
 
   const liveWaveAvail = useMemo(
@@ -250,40 +364,218 @@ export const App: React.FC = () => {
   );
 
   const activeWave = SEATING_WAVES.find((w) => w.id === selectedWave) ?? SEATING_WAVES[0]!;
+  const isPrivateTatami = selectedSeatIds.includes(TATAMI_SEAT_ID);
+
+  // Derived Culinary, Sommelier & Multi-Currency Pricing State
+  const activeMenu = getSeasonalMenuById(seasonalMenuId);
+  const supplementsPerGuestVnd = useMemo(
+    () => computeSupplementsPerGuestVnd(supplementIds),
+    [supplementIds]
+  );
+  const labEval = useMemo(
+    () =>
+      evaluatePairingAndAllergens({
+        constraints: dietaryFilters,
+        pairingTierId,
+        guestCount: partySize,
+      }),
+    [dietaryFilters, pairingTierId, partySize]
+  );
+  const pricing = useMemo(
+    () =>
+      calculateReservationPricing({
+        courseId: activeMenu.checkoutCourseId,
+        pairingId: labEval.effectiveTier.checkoutPairingId,
+        guestCount: partySize,
+        isPrivateTatami,
+        supplementsPerGuestVnd,
+        overrideCourseUnitVnd: activeMenu.pricePerGuestVnd,
+      }),
+    [activeMenu, labEval.effectiveTier.checkoutPairingId, partySize, isPrivateTatami, supplementsPerGuestVnd]
+  );
+
+  const activeCourseTelemetry = getCourseTelemetryByOrder(activeCourseOrder);
+  const jukuseiCourseState = useMemo(
+    () => computeJukuseiCourseState(activeCourseTelemetry.linked3dCourseId, agingDay, searProgress),
+    [activeCourseTelemetry.linked3dCourseId, agingDay, searProgress]
+  );
+  const courseRadar = useMemo(
+    () => evaluateCourseSommelierRadar(activeCourseOrder, beverageMode),
+    [activeCourseOrder, beverageMode]
+  );
+
+  const primaryHold = currentHoldList[0] ?? Object.values(activeHolds)[0] ?? null;
+
+  const handleJumpSection = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const handleProbeApi = useCallback(async () => {
+    const resolved = await probeSameOriginLiveApi();
+    setApiMode(resolved);
+  }, []);
+
+  const handleSelect3dSeat = useCallback(
+    (seatId: HinokiSeatId) => {
+      setActiveSeatId(seatId);
+      setLastLockResponse(null);
+      const seatNum = Number(seatId.slice(1));
+      if (seatNum >= 1 && seatNum <= 10) {
+        const legacyId = `C${seatNum}`;
+        if (!occupiedSeatIds.includes(legacyId)) {
+          if (partySize === 2) {
+            const pair = selectSeatPairForAnchor(seatId, 2, reservedHinokiSeats)
+              .map((s) => Number(s.slice(1)))
+              .filter((n) => n >= 1 && n <= 10)
+              .map((n) => `C${n}`);
+            if (pair.length > 0) {
+              setSelectedSeatIds(pair);
+              return;
+            }
+          }
+          setSelectedSeatIds([legacyId]);
+        }
+      }
+    },
+    [occupiedSeatIds, partySize, reservedHinokiSeats]
+  );
+
+  const handleSelectCourseOrder = useCallback(
+    (order: number) => {
+      setActiveCourseOrder(order);
+      const tel = getCourseTelemetryByOrder(order);
+      setAgingDay(tel.optimalAgingDay);
+      const radar = evaluateCourseSommelierRadar(order, beverageMode);
+      setSakeTempC(radar.radarAxes.servingTempC);
+    },
+    [beverageMode]
+  );
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      setLightingMood(next === 'light' ? 'washi-daylight' : 'ginza-service');
+      return next;
+    });
+  }, []);
+
+  const handleTriggerSear = useCallback(() => {
+    setSearProgress((prev) => (prev >= 0.95 ? 0.25 : Math.min(1, prev + 0.32)));
+    setEmberBurstNonce((n) => n + 1);
+  }, []);
+
+  const handleLockPrivateHold72h = useCallback(async () => {
+    const targetSeats: HinokiSeatId[] =
+      selectedHinokiSeats.length > 0 ? selectedHinokiSeats : [activeSeatId];
+    const idempotencyKey = `KURO-HOLD-${selectedDate}-${selectedWave}-${targetSeats.join('_')}-${holdNonce}`;
+
+    const { response, updatedLedgerEntry } = await submitPrivateSeatHold(
+      apiMode,
+      {
+        diningDate: selectedDate,
+        seatingWindow: selectedWave,
+        seatIds: targetSeats,
+        guestName: guest.fullName || 'Kenji Watanabe',
+        guestEmail: guest.email || 'guest@ginza-atelier.jp',
+        guestPhone: guest.phone || '+81 3-6264-8810',
+        allergens: dietaryFilters,
+        pairingTier: pairingTierId,
+        currency,
+        depositVnd: pricing.depositVnd,
+        notes: guest.notes,
+        idempotencyKey,
+      },
+      reservedHinokiSeats,
+      activeHolds,
+      idempotencyLedger
+    );
+
+    setLastLockResponse(response);
+    if (updatedLedgerEntry && response.hold) {
+      setIdempotencyLedger((prev) => ({
+        ...prev,
+        [idempotencyKey]: updatedLedgerEntry,
+      }));
+      setActiveHolds((prev) => ({
+        ...prev,
+        [response.hold!.holdId]: response.hold!,
+      }));
+      setHoldNonce((n) => n + 1);
+      setDraftBookingCode(response.hold.confirmationCode);
+    }
+  }, [
+    selectedHinokiSeats,
+    activeSeatId,
+    selectedDate,
+    selectedWave,
+    holdNonce,
+    apiMode,
+    guest,
+    dietaryFilters,
+    pairingTierId,
+    currency,
+    pricing.depositVnd,
+    reservedHinokiSeats,
+    activeHolds,
+    idempotencyLedger,
+  ]);
+
+  const handleSimulate409Conflict = useCallback(async () => {
+    // Contending guest attempts to double-book an already-reserved seat or create an illegal orphan gap
+    const contendedSeat: HinokiSeatId =
+      primaryHold?.seatIds[0] ?? reservedHinokiSeats[0] ?? 'S02';
+    const contendingSeats: HinokiSeatId[] =
+      contendedSeat === 'S02' ? ['S02', 'S03'] : [contendedSeat];
+
+    const { response } = await submitPrivateSeatHold(
+      apiMode,
+      {
+        diningDate: selectedDate,
+        seatingWindow: selectedWave,
+        seatIds: contendingSeats,
+        guestName: 'Contending Guest',
+        guestEmail: 'contender@example.com',
+        guestPhone: '+81 3-0000-4090',
+        allergens: [],
+        pairingTier: 'junmai_daiginjo',
+        currency,
+        depositVnd: pricing.depositVnd,
+        idempotencyKey: `CONTEND-409-${Date.now()}`,
+      },
+      reservedHinokiSeats,
+      activeHolds,
+      idempotencyLedger
+    );
+    setLastLockResponse(response);
+  }, [
+    primaryHold,
+    reservedHinokiSeats,
+    apiMode,
+    selectedDate,
+    selectedWave,
+    currency,
+    pricing.depositVnd,
+    activeHolds,
+    idempotencyLedger,
+  ]);
 
   const syncSeatsForSlot = (
     nextDate: string,
     nextWave: SeatingWaveId,
     nextParty: number,
-    preferTatami = false,
-    nextReservations: ReservationRecord[] = reservations
+    preferTatami = false
   ) => {
-    const nextOccupied = getOccupiedSeatIds(nextDate, nextWave, nextReservations);
+    const nextOccupied = getOccupiedSeatIds(nextDate, nextWave, reservations);
     const suggested = suggestOptimalSeats(nextParty, nextOccupied, preferTatami);
     setSelectedSeatIds(suggested);
+    const firstMapped = suggested[0] ? legacyToHinokiSeat(suggested[0]) : null;
+    if (firstMapped) setActiveSeatId(firstMapped);
   };
 
-  const handleSelectDate = (nextDate: string) => {
-    setSelectedDate(nextDate);
-    setDraftBookingCode(generateBookingCode(nextDate));
-    syncSeatsForSlot(nextDate, selectedWave, partySize, isPrivateTatami);
-  };
-
-  const handleSelectWave = (nextWave: SeatingWaveId) => {
-    setSelectedWave(nextWave);
-    syncSeatsForSlot(selectedDate, nextWave, partySize, isPrivateTatami);
-  };
-
-  const handlePartySizeChange = (nextSize: number) => {
-    setPartySize(nextSize);
-    if (isPrivateTatami && nextSize >= TATAMI_MIN_GUESTS) {
-      return;
-    }
-    syncSeatsForSlot(selectedDate, selectedWave, nextSize, false);
-  };
-
-  const handleToggleSeat = (seatId: string) => {
+  const handleToggleFloorplanSeat = (seatId: string) => {
     if (occupiedSeatIds.includes(seatId)) return;
+    const mapped = legacyToHinokiSeat(seatId);
+    if (mapped) setActiveSeatId(mapped);
 
     if (seatId === TATAMI_SEAT_ID) {
       setSelectedSeatIds((prev) => (prev.includes(TATAMI_SEAT_ID) ? [] : [TATAMI_SEAT_ID]));
@@ -295,11 +587,9 @@ export const App: React.FC = () => {
       if (cleaned.includes(seatId)) {
         return cleaned.filter((id) => id !== seatId);
       }
-
       const next = [...cleaned, seatId];
       const orderMap = new Map(COUNTER_SEATS.map((s) => [s.id, s.order]));
       next.sort((a, b) => (orderMap.get(a) ?? 99) - (orderMap.get(b) ?? 99));
-
       if (cleaned.length >= partySize) {
         return [seatId];
       }
@@ -307,206 +597,225 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleAutoPick = () => {
-    const suggested = suggestOptimalSeats(partySize, occupiedSeatIds, false);
-    setSelectedSeatIds(suggested);
-  };
-
-  const handleQuickAdjustPartyForTatami = () => {
-    setPartySize(TATAMI_MIN_GUESTS);
-    if (!occupiedSeatIds.includes(TATAMI_SEAT_ID)) {
-      setSelectedSeatIds([TATAMI_SEAT_ID]);
-    }
-  };
-
-  const handleToggleDietary = (tag: DietaryTag) => {
-    setDietaryFilters((prev) =>
-      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
-    );
-  };
-
-  const handleAttachLabToReservation = (payload: {
-    constraints: DietaryTag[];
-    checkoutPairingId: PairingId;
-    attachmentNote: string;
-  }) => {
-    setDietaryFilters(payload.constraints);
-    setPairingId(payload.checkoutPairingId);
-    setGuest((prev) => ({
-      ...prev,
-      notes: mergeLabNoteIntoGuestNotes(prev.notes, payload.attachmentNote),
-    }));
-  };
-
-  const handleSubmitBooking = () => {
-    if (!seatValidation.valid) return;
-
-    const record: ReservationRecord = {
-      bookingCode: draftBookingCode,
-      createdAtIso: new Date().toISOString(),
-      dateStr: selectedDate,
-      waveId: selectedWave,
-      seatIds: [...selectedSeatIds],
-      partySize,
-      courseId,
-      pairingId,
-      dietaryFilters: [...dietaryFilters],
-      guest: {
-        ...guest,
-        fullName: guest.fullName.trim(),
-        email: guest.email.trim(),
-        phone: guest.phone.trim(),
-        notes: guest.notes.trim(),
-      },
-      pricing,
-      currencyAtBooking: currency,
-      status: 'confirmed',
-    };
-
-    const updated = saveReservation(record);
-    setReservations(updated);
-    setActiveInvitation(record);
-    setDraftBookingCode(generateBookingCode(selectedDate));
-
-    syncSeatsForSlot(selectedDate, selectedWave, partySize, false, updated);
-  };
-
-  const handleReleaseReservation = (bookingCode: string) => {
-    const updated = deleteReservation(bookingCode);
-    setReservations(updated);
-    if (activeInvitation?.bookingCode === bookingCode) {
-      setActiveInvitation(null);
-    }
-  };
-
-  const handleSyncLockFrom3D = (lockedSeatIds: HinokiSeatId[]) => {
-    const mappedCounter = lockedSeatIds
-      .map((id) => Number(id.slice(1)))
-      .filter((num) => num >= 1 && num <= 10)
-      .map((num) => `C${num}`);
-
-    if (mappedCounter.length > 0) {
-      setPartySize(mappedCounter.length);
-      setSelectedSeatIds(mappedCounter);
-      return;
-    }
-
-    if (lockedSeatIds.some((id) => Number(id.slice(1)) >= 11) && !occupiedSeatIds.includes(TATAMI_SEAT_ID)) {
-      setPartySize((prev) => Math.max(prev, TATAMI_MIN_GUESTS));
-      setSelectedSeatIds([TATAMI_SEAT_ID]);
-    }
-  };
-
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <Navbar
-        t={t}
         lang={lang}
         onLangChange={setLang}
         currency={currency}
         onCurrencyChange={setCurrency}
         theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
+        apiMode={apiMode}
+        onProbeApiMode={handleProbeApi}
+        activeHoldCount={Object.keys(activeHolds).length}
         reservationCount={reservations.length}
+        compareCount={comparedMenuIds.length}
+        onOpenComparator={() => setComparatorDrawerOpen(true)}
+        onOpenDossier={() => setCalligraphyDossierOpen(true)}
+        onJumpSection={handleJumpSection}
       />
 
       <main>
+        {/* MODULE 1: FULL-BLEED PERSISTENT 3D GINZA HINOKI COUNTER SANCTUARY (NEVER UNMOUNTS!) */}
         <HeroSection
-          t={t}
           lang={lang}
-          theme={theme}
-          liveSeatsAvailable={liveWaveAvail.totalSeatsAvailable}
+          currency={currency}
+          cameraMode={cameraMode}
+          lightingMood={lightingMood}
+          activeSeatId={activeSeatId}
+          hoveredSeatId={hoveredSeatId}
+          seatSnapshots={seatSnapshots}
+          activeCourseOrder={activeCourseOrder}
+          agingDay={agingDay}
+          searProgress={searProgress}
+          courseState={jukuseiCourseState}
+          sakeTempC={sakeTempC}
+          isZeroProofTea={beverageMode === 'rare_japanese_tea' || labEval.isZeroProof}
+          emberBurstNonce={emberBurstNonce}
           selectedWaveLabel={`${selectedDate} · ${activeWave.startTime}`}
-          occupiedLegacySeatIds={occupiedSeatIds}
-          selectedLegacySeatIds={selectedSeatIds}
-          partySize={partySize}
-          onSyncLockToReservation={handleSyncLockFrom3D}
+          liveSeatsAvailable={liveWaveAvail.totalSeatsAvailable}
+          partyTotalVnd={pricing.grandTotalVnd}
+          activeHold={primaryHold}
+          onChangeCameraMode={setCameraMode}
+          onChangeLightingMood={setLightingMood}
+          onSelectSeat={handleSelect3dSeat}
+          onHoverSeat={setHoveredSeatId}
+          onSelectCourseOrder={handleSelectCourseOrder}
+          onChangeAgingDay={setAgingDay}
+          onTriggerSear={handleTriggerSear}
+          onResetSear={() => setSearProgress(0)}
+          onQuickLock72h={() => {
+            void handleLockPrivateHold72h();
+            handleJumpSection('hold-dossier');
+          }}
+          onOpenComparator={() => setComparatorDrawerOpen(true)}
+          onOpenDossier={() => setCalligraphyDossierOpen(true)}
+          onJumpSection={handleJumpSection}
         />
 
-        <Suspense fallback={<WashiSectionFallback id="floorplan" label={t.nav.floorplan} />}>
+        {/* MODULE 2: 2D/3D COUNTER FLOORPLAN & SIGHTLINE/ACOUSTIC SEATING STUDIO */}
+        <Suspense fallback={<StudioBandFallback id="floorplan" label={t.nav.floorplan} />}>
           <FloorplanSection
             t={t}
             lang={lang}
             upcomingDates={upcomingDates}
             selectedDate={selectedDate}
-            onSelectDate={handleSelectDate}
+            onSelectDate={(d) => {
+              setSelectedDate(d);
+              setDraftBookingCode(generateBookingCode(d));
+              syncSeatsForSlot(d, selectedWave, partySize, isPrivateTatami);
+            }}
             selectedWave={selectedWave}
-            onSelectWave={handleSelectWave}
+            onSelectWave={(w) => {
+              setSelectedWave(w);
+              syncSeatsForSlot(selectedDate, w, partySize, isPrivateTatami);
+            }}
             partySize={partySize}
-            onPartySizeChange={handlePartySizeChange}
+            onPartySizeChange={(n) => {
+              setPartySize(n);
+              if (isPrivateTatami && n >= TATAMI_MIN_GUESTS) return;
+              syncSeatsForSlot(selectedDate, selectedWave, n, false);
+            }}
             selectedSeatIds={selectedSeatIds}
             occupiedSeatIds={occupiedSeatIds}
             validation={seatValidation}
             savedReservations={reservations}
-            onToggleSeat={handleToggleSeat}
-            onAutoPick={handleAutoPick}
+            onToggleSeat={handleToggleFloorplanSeat}
+            onAutoPick={() => {
+              const suggested = suggestOptimalSeats(partySize, occupiedSeatIds, false);
+              setSelectedSeatIds(suggested);
+              const first = suggested[0] ? legacyToHinokiSeat(suggested[0]) : null;
+              if (first) setActiveSeatId(first);
+            }}
             onClearSeats={() => setSelectedSeatIds([])}
-            onQuickAdjustPartyForTatami={handleQuickAdjustPartyForTatami}
+            onQuickAdjustPartyForTatami={() => {
+              setPartySize(TATAMI_MIN_GUESTS);
+              if (!occupiedSeatIds.includes(TATAMI_SEAT_ID)) {
+                setSelectedSeatIds([TATAMI_SEAT_ID]);
+              }
+            }}
+            active3dSeatId={activeSeatId}
+            onJumpTo3dSeatPov={(sid) => {
+              setActiveSeatId(sid);
+              setCameraMode('seat-pov');
+              handleJumpSection('top');
+            }}
           />
         </Suspense>
 
-        <Suspense fallback={<WashiSectionFallback id="menus" label={t.nav.menus} />}>
-          <MenuSection
-            t={t}
+        {/* MODULE 3: 4-SEASON KAISEKI & ALLERGEN PROGRESSION BUILDER */}
+        <Suspense fallback={<StudioBandFallback id="kaiseki-builder" label="Kaiseki Builder" />}>
+          <SeasonalKaisekiBuilder
             lang={lang}
             currency={currency}
-            selectedCourseId={courseId}
-            onSelectCourse={setCourseId}
-            selectedPairingId={pairingId}
-            onSelectPairing={setPairingId}
+            partySize={partySize}
+            seasonalMenuId={seasonalMenuId}
+            onSelectSeasonalMenu={setSeasonalMenuId}
+            activeCourseOrder={activeCourseOrder}
+            onSelectCourseOrder={handleSelectCourseOrder}
             dietaryFilters={dietaryFilters}
-            onToggleDietary={handleToggleDietary}
+            onToggleDietary={(tag) =>
+              setDietaryFilters((prev) =>
+                prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]
+              )
+            }
             onClearDietary={() => setDietaryFilters([])}
-            dietaryEvaluation={dietaryEvaluation}
+            supplementIds={supplementIds}
+            onToggleSupplement={(id) =>
+              setSupplementIds((prev) =>
+                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+              )
+            }
+            pairingTierId={pairingTierId}
+            isPrivateTatami={isPrivateTatami}
+            onInspectCourseIn3D={(order) => {
+              handleSelectCourseOrder(order);
+              setCameraMode('macro-plate');
+              handleJumpSection('top');
+            }}
           />
         </Suspense>
 
-        <Suspense fallback={<WashiSectionFallback id="provenance-lab" label={t.nav.provenanceLab} />}>
-          <ProvenanceSommelierLab t={t} lang={lang} currency={currency} />
+        {/* MODULE 4: MASTER KIKISAKE-SHI SAKE & BURGUNDY PAIRING STUDIO */}
+        <Suspense fallback={<StudioBandFallback id="sommelier-studio" label="Kikisake-shi Studio" />}>
+          <KikisakeSommelierStudio
+            lang={lang}
+            currency={currency}
+            activeCourseOrder={activeCourseOrder}
+            onSelectCourseOrder={handleSelectCourseOrder}
+            beverageMode={beverageMode}
+            onChangeBeverageMode={setBeverageMode}
+            pairingTierId={pairingTierId}
+            onSelectPairingTier={(tier) => {
+              setPairingTierId(tier);
+              if (tier === 'kyoto_tea_flight') setBeverageMode('rare_japanese_tea');
+              else setBeverageMode('artisanal_sake');
+            }}
+            agingDay={agingDay}
+            onChangeAgingDay={setAgingDay}
+            onSyncSakeTempTo3D={(temp) => {
+              setSakeTempC(temp);
+              setCameraMode('sake-cellar');
+              handleJumpSection('top');
+            }}
+          />
         </Suspense>
 
-        <Suspense fallback={<WashiSectionFallback id="pairing-lab" label={t.nav.pairingLab} />}>
-          <PairingAllergenLab
-            t={t}
+        {/* MODULE 5: 3-MENU / 3-PAIRING SIDE-BY-SIDE COMPARATOR */}
+        <Suspense fallback={<StudioBandFallback id="comparator-band" label="3x3 Comparator" />}>
+          <OmakaseComparatorDrawer
             lang={lang}
             currency={currency}
             partySize={partySize}
             dietaryFilters={dietaryFilters}
-            onToggleDietary={handleToggleDietary}
-            onClearDietary={() => setDietaryFilters([])}
-            onAttachToReservation={handleAttachLabToReservation}
+            supplementsPerGuestVnd={supplementsPerGuestVnd}
+            activeMenuId={seasonalMenuId}
+            activePairingTierId={pairingTierId}
+            comparedMenuIds={comparedMenuIds}
+            onToggleComparedMenu={(id) =>
+              setComparedMenuIds((prev) => {
+                if (prev.includes(id)) {
+                  return prev.length > 1 ? prev.filter((x) => x !== id) : prev;
+                }
+                return [...prev.slice(-2), id];
+              })
+            }
+            onApplyMenu={setSeasonalMenuId}
+            onApplyPairingTier={setPairingTierId}
+            mode="band"
           />
         </Suspense>
 
-        <Suspense fallback={<WashiSectionFallback id="checkout" label={t.nav.checkout} />}>
-          <CheckoutSection
-            t={t}
+        {/* MODULE 6: MULTI-CURRENCY 72H SEAT HOLD (409 GUARD) & A4 CALLIGRAPHY DOSSIER */}
+        <Suspense fallback={<StudioBandFallback id="hold-dossier" label="72h Seat Hold & Dossier" />}>
+          <SeatHoldAndDossierStudio
             lang={lang}
             currency={currency}
+            onCurrencyChange={setCurrency}
+            apiMode={apiMode}
             selectedDate={selectedDate}
-            selectedWave={selectedWave}
+            waveLabel={`${activeWave.startTime} – ${activeWave.endTime}`}
             selectedSeatIds={selectedSeatIds}
+            activeSeatId={activeSeatId}
             partySize={partySize}
-            seatValidation={seatValidation}
-            courseId={courseId}
-            pairingId={pairingId}
+            seasonalMenuId={seasonalMenuId}
+            pairingTierId={pairingTierId}
+            supplementIds={supplementIds}
             dietaryFilters={dietaryFilters}
             pricing={pricing}
-            draftBookingCode={draftBookingCode}
             guest={guest}
             onGuestChange={setGuest}
-            onSubmitBooking={handleSubmitBooking}
-          />
-        </Suspense>
-
-        <Suspense fallback={<WashiSectionFallback id="invitations" label={t.nav.invitations} />}>
-          <InvitationsVaultSection
-            t={t}
-            lang={lang}
-            currency={currency}
-            reservations={reservations}
-            onOpenInvitation={setActiveInvitation}
-            onReleaseReservation={handleReleaseReservation}
+            draftBookingCode={draftBookingCode}
+            activeHold={primaryHold}
+            lastLockResponse={lastLockResponse}
+            onLockPrivateHold72h={() => {
+              void handleLockPrivateHold72h();
+            }}
+            onSimulate409Conflict={() => {
+              void handleSimulate409Conflict();
+            }}
+            onOpenCalligraphyDossier={() => setCalligraphyDossierOpen(true)}
           />
         </Suspense>
       </main>
@@ -521,17 +830,70 @@ export const App: React.FC = () => {
         items={KURO_SHORTCUT_ITEMS}
       />
 
-      {activeInvitation && (
+      {/* Slide-Over 3-Menu / 3-Pairing Comparator Drawer (3D Stage stays mounted!) */}
+      {comparatorDrawerOpen && (
         <Suspense fallback={null}>
-          <InvitationModal
-            reservation={activeInvitation}
-            t={t}
+          <OmakaseComparatorDrawer
             lang={lang}
             currency={currency}
-            onClose={() => setActiveInvitation(null)}
+            partySize={partySize}
+            dietaryFilters={dietaryFilters}
+            supplementsPerGuestVnd={supplementsPerGuestVnd}
+            activeMenuId={seasonalMenuId}
+            activePairingTierId={pairingTierId}
+            comparedMenuIds={comparedMenuIds}
+            onToggleComparedMenu={(id) =>
+              setComparedMenuIds((prev) => {
+                if (prev.includes(id)) {
+                  return prev.length > 1 ? prev.filter((x) => x !== id) : prev;
+                }
+                return [...prev.slice(-2), id];
+              })
+            }
+            onApplyMenu={(id) => {
+              setSeasonalMenuId(id);
+              setComparatorDrawerOpen(false);
+            }}
+            onApplyPairingTier={(tier) => {
+              setPairingTierId(tier);
+              setComparatorDrawerOpen(false);
+            }}
+            mode="drawer"
+            onClose={() => setComparatorDrawerOpen(false)}
           />
         </Suspense>
       )}
+
+      {/* Branded A4 Calligraphy Tasting Menu & Reservation Dossier PDF Modal */}
+      {calligraphyDossierOpen && (
+        <Suspense fallback={null}>
+          <PrintableCalligraphyDossier
+            lang={lang}
+            currency={currency}
+            apiMode={apiMode}
+            bookingCode={primaryHold?.confirmationCode ?? draftBookingCode}
+            dateStr={selectedDate}
+            waveLabel={`${activeWave.startTime} – ${activeWave.endTime}`}
+            seatIds={selectedSeatIds.length > 0 ? selectedSeatIds : [activeSeatId]}
+            activeSeatId={activeSeatId}
+            partySize={partySize}
+            seasonalMenuId={seasonalMenuId}
+            pairingTierId={pairingTierId}
+            supplementIds={supplementIds}
+            dietaryFilters={dietaryFilters}
+            pricing={pricing}
+            guestName={guest.fullName}
+            guestEmail={guest.email}
+            activeHold={primaryHold}
+            onClose={() => setCalligraphyDossierOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* Hidden live sommelier sync info for accessibility */}
+      <span className="sr-only">
+        {courseRadar.topMatch.bottle.name} {courseRadar.topMatch.servingTempC}C
+      </span>
     </div>
   );
 };

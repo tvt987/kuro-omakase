@@ -1,0 +1,186 @@
+{
+  "schema": "kuro-omakase.golden-vectors.v1",
+  "description": "Cross-language mathematical invariants verified identically in Frontend Vitest and Backend .NET 10 xUnit.",
+  "currencyRatesVnd": {
+    "VND": 1,
+    "USD": 25000,
+    "JPY": 165,
+    "SGD": 18750
+  },
+  "pricingVectors": [
+    {
+      "id": "winter_18_junmai_2pax",
+      "guestCount": 2,
+      "courseUnitVnd": 5400000,
+      "pairingTier": "junmai_daiginjo",
+      "pairingUnitVnd": 2400000,
+      "expectedCourseSubtotalVnd": 10800000,
+      "expectedPairingSubtotalVnd": 4800000,
+      "expectedNetSubtotalVnd": 15600000,
+      "expectedServiceChargeVnd": 780000,
+      "expectedVatVnd": 1638000,
+      "expectedGrandTotalVnd": 18018000,
+      "expectedDepositVnd": 5405400,
+      "expectedBalanceVnd": 12612600,
+      "expectedGrandTotalUsd": 720.72,
+      "expectedGrandTotalJpy": 109200,
+      "expectedGrandTotalSgd": 960.96
+    },
+    {
+      "id": "winter_18_kyoto_tea_4pax",
+      "guestCount": 4,
+      "courseUnitVnd": 5400000,
+      "pairingTier": "kyoto_tea_flight",
+      "pairingUnitVnd": 1100000,
+      "expectedCourseSubtotalVnd": 21600000,
+      "expectedPairingSubtotalVnd": 4400000,
+      "expectedNetSubtotalVnd": 26000000,
+      "expectedServiceChargeVnd": 1300000,
+      "expectedVatVnd": 2730000,
+      "expectedGrandTotalVnd": 30030000,
+      "expectedDepositVnd": 9009000,
+      "expectedBalanceVnd": 21021000,
+      "expectedGrandTotalUsd": 1201.2,
+      "expectedGrandTotalJpy": 182000,
+      "expectedGrandTotalSgd": 1601.6
+    }
+  ],
+  "antiOrphanSeatVectors": [
+    {
+      "id": "reject_single_orphan_s01",
+      "occupiedSeatIds": [],
+      "candidateSeatIds": ["S02", "S03"],
+      "expectedAllowed": false,
+      "expectedHttpStatus": 409,
+      "expectedOrphanGap": true
+    },
+    {
+      "id": "reject_orphan_between_reserved_and_selection",
+      "occupiedSeatIds": ["S01", "S02"],
+      "candidateSeatIds": ["S04", "S05"],
+      "expectedAllowed": false,
+      "expectedHttpStatus": 409,
+      "expectedOrphanGap": true
+    },
+    {
+      "id": "allow_prime_center_pair_clean",
+      "occupiedSeatIds": ["S01", "S02", "S11", "S12"],
+      "candidateSeatIds": ["S06", "S07"],
+      "expectedAllowed": true,
+      "expectedHttpStatus": 200,
+      "expectedOrphanGap": false
+    },
+    {
+      "id": "reject_already_reserved_conflict",
+      "occupiedSeatIds": ["S07", "S08"],
+      "candidateSeatIds": ["S06", "S07"],
+      "expectedAllowed": false,
+      "expectedHttpStatus": 409,
+      "expectedOrphanGap": false
+    }
+  ],
+  "allergenAndPairingVectors": [
+    {
+      "id": "shellfish_and_alcohol_free_override",
+      "guestCount": 2,
+      "allergens": ["shellfish", "alcohol_free"],
+      "requestedPairingTier": "vintage_burgundy_hybrid",
+      "expectedEffectivePairingTier": "kyoto_tea_flight",
+      "expectedSafetyOverride": true,
+      "expectedIsZeroProof": true,
+      "expectedAverageAbv": 0.0,
+      "expectedTotalCourses": 18,
+      "expectedSubstitutedCount": 9
+    },
+    {
+      "id": "standard_shun_junmai_daiginjo",
+      "guestCount": 2,
+      "allergens": [],
+      "requestedPairingTier": "junmai_daiginjo",
+      "expectedEffectivePairingTier": "junmai_daiginjo",
+      "expectedSafetyOverride": false,
+      "expectedIsZeroProof": false,
+      "expectedAverageAbv": 15.6,
+      "expectedTotalCourses": 18,
+      "expectedSubstitutedCount": 0
+    }
+  ],
+  "sommelierChemicalVectors": [
+    {
+      "id": "aged_otoro_chilled_juyondai",
+      "beverageMode": "artisanal_sake",
+      "profile": {
+        "fatRichness": 86,
+        "umamiIntensity": 92,
+        "brineDelicacy": 44,
+        "smokeChar": 42
+      },
+      "expectedTopBottleId": "juyondai_shichitare",
+      "expectedServingTempC": 9,
+      "expectedTempGradeRomaji": "Hana-bie",
+      "expectedMinCompatibility": 95
+    },
+    {
+      "id": "smoky_nodoguro_warm_yamahai",
+      "beverageMode": "artisanal_sake",
+      "profile": {
+        "fatRichness": 92,
+        "umamiIntensity": 94,
+        "brineDelicacy": 26,
+        "smokeChar": 90
+      },
+      "expectedTopBottleId": "kenbishi_kuromatsu_yamahai",
+      "expectedServingTempC": 49,
+      "expectedTempGradeRomaji": "Atsukan",
+      "expectedMinCompatibility": 95
+    },
+    {
+      "id": "bafun_uni_ice_drip_gyokuro",
+      "beverageMode": "rare_japanese_tea",
+      "profile": {
+        "fatRichness": 60,
+        "umamiIntensity": 98,
+        "brineDelicacy": 84,
+        "smokeChar": 16
+      },
+      "expectedTopBottleId": "uji_gokou_gyokuro",
+      "expectedServingTempC": 5,
+      "expectedTempGradeRomaji": "Yukibie",
+      "expectedMinCompatibility": 95
+    }
+  ],
+  "jukuseiWetAgingVectors": [
+    {
+      "id": "oma_otoro_day11_peak",
+      "netaId": "oma_hon_maguro_otoro",
+      "day": 11,
+      "expectedUmami": 99,
+      "expectedWindowStatus": "PEAK_SHUN_WINDOW",
+      "expectedColdChainStatus": "OPTIMAL_COLD_CHAIN"
+    },
+    {
+      "id": "awaji_nodoguro_day6_peak",
+      "netaId": "awaji_nodoguro",
+      "day": 6,
+      "expectedUmami": 95,
+      "expectedWindowStatus": "PEAK_SHUN_WINDOW",
+      "expectedColdChainStatus": "OPTIMAL_COLD_CHAIN"
+    }
+  ],
+  "privateBuyoutVectors": [
+    {
+      "id": "buyout_10pax_kaiseki_sake_1juyondai",
+      "guestCount": 10,
+      "menuTier": "kaiseki",
+      "pairingTier": "artisanal_sake_flight",
+      "cellarBottleQuantities": {
+        "juyondai_ryusen": 1
+      },
+      "expectedNetSubtotalVnd": 98500000,
+      "expectedServiceChargeVnd": 9850000,
+      "expectedVatVnd": 8668000,
+      "expectedGrandTotalVnd": 117018000,
+      "expectedDepositVnd": 35105400
+    }
+  ]
+}

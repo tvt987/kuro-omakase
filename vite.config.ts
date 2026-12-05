@@ -6,30 +6,39 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   build: {
+    modulePreload: false,
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const n = id.replace(/\\/g, '/');
           if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/scheduler/')
+            n.includes('node_modules/react/') ||
+            n.includes('node_modules/react-dom/') ||
+            n.includes('node_modules/scheduler/')
           ) {
             return 'react';
           }
-          if (id.includes('node_modules/three/')) {
-            return 'three';
+          if (
+            n.includes('node_modules/three/') ||
+            n.includes('/src/graphics/') ||
+            n.includes('ginzaSanctuary3d') ||
+            n.includes('HinokiCounter3DStage')
+          ) {
+            return 'three-stage';
           }
-          if (id.includes('node_modules/qrcode/') || id.includes('node_modules/dijkstrajs/')) {
-            return 'qrcode';
-          }
-          if (id.includes('hinoki3dEngine')) {
-            return 'hinoki3d-engine';
-          }
-          if (id.includes('provenanceSommelierEngine')) {
-            return 'provenance-engine';
-          }
-          if (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) {
-            return 'engines';
+          if (
+            n.includes('node_modules/qrcode/') ||
+            n.includes('node_modules/dijkstrajs/') ||
+            n.includes('SeasonalKaisekiBuilder') ||
+            n.includes('KikisakeSommelierStudio') ||
+            n.includes('OmakaseComparatorDrawer') ||
+            n.includes('SeatHoldAndDossierStudio') ||
+            n.includes('FloorplanSection') ||
+            n.includes('PrintableCalligraphyDossier') ||
+            n.includes('InvitationModal') ||
+            n.includes('/src/engines/')
+          ) {
+            return 'workbench-deep';
           }
           return undefined;
         },

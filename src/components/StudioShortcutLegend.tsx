@@ -24,13 +24,13 @@ export const StudioShortcutLegend: React.FC<StudioShortcutLegendProps> = ({
   const isVi = lang === 'vi';
 
   return (
-    <div className="no-print fixed bottom-3 left-3 z-40 flex max-w-[calc(100vw-24px)] flex-col items-start gap-2">
+    <div className="no-print fixed right-3 bottom-3 z-40 hidden max-w-[calc(100vw-24px)] flex-col items-end gap-2 md:flex">
       {open && (
         <div
           role="dialog"
           aria-label={isVi ? 'Phím tắt điều khiển Studio' : 'Studio Keyboard Shortcuts'}
           data-testid="studio-shortcut-dialog"
-          className="gallery-frame w-[280px] max-w-[calc(100vw-24px)] p-3.5 backdrop-blur-md"
+          className="gallery-frame w-[280px] max-w-[calc(100vw-24px)] p-3.5"
           style={{
             backgroundColor: 'var(--bg-glass)',
             borderColor: 'var(--border-strong)',
@@ -92,7 +92,7 @@ export const StudioShortcutLegend: React.FC<StudioShortcutLegendProps> = ({
         aria-expanded={open}
         aria-label={isVi ? 'Mở bảng phím tắt Studio (?)' : 'Toggle Studio Shortcuts (?)'}
         data-testid="studio-shortcut-pill"
-        className="font-mono-num inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase shadow-md backdrop-blur-md transition-all"
+        className="font-mono-num inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase shadow-md transition-all"
         style={{
           backgroundColor: 'var(--bg-glass)',
           borderColor: 'var(--border-strong)',

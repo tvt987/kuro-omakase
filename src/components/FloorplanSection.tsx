@@ -14,8 +14,12 @@ import {
   type SeatValidationResult,
   type SeatingWaveId,
 } from '../engines/seating';
+import {
+  getSeatAcousticProfile,
+} from '../engines/omakaseWorkbenchEngine';
+import type { HinokiSeatId } from '../engines/hinoki3dEngine';
 import type { Lang, Translations } from '../i18n/translations';
-import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckIcon, SparkIcon } from './Icons';
+import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckIcon, EyePovIcon, SparkIcon } from './Icons';
 
 interface FloorplanSectionProps {
   t: Translations;
@@ -35,6 +39,8 @@ interface FloorplanSectionProps {
   onAutoPick: () => void;
   onClearSeats: () => void;
   onQuickAdjustPartyForTatami: () => void;
+  active3dSeatId?: HinokiSeatId;
+  onJumpTo3dSeatPov?: (seatId: HinokiSeatId) => void;
 }
 
 function formatDateChip(
@@ -69,9 +75,12 @@ export const FloorplanSection: React.FC<FloorplanSectionProps> = ({
   onAutoPick,
   onClearSeats,
   onQuickAdjustPartyForTatami,
+  active3dSeatId = 'S07',
+  onJumpTo3dSeatPov,
 }) => {
   const [hoveredSeatId, setHoveredSeatId] = useState<string | null>(null);
   const [showAllDates, setShowAllDates] = useState(false);
+  const acousticTelemetry = getSeatAcousticProfile(active3dSeatId);
 
   const occupiedSet = new Set(occupiedSeatIds);
   const selectedSet = new Set(selectedSeatIds);
@@ -1299,11 +1308,78 @@ export const FloorplanSection: React.FC<FloorplanSectionProps> = ({
               )}
             </div>
 
+            {/* Live 2D <-> 3D Sightline & Acoustic Intimacy Telemetry */}
+            <div
+              className="mt-4 border p-3.5"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-canvas)',
+              }}
+            >
+              <div className="mb-2 flex items-center justify-between font-mono-num text-[10px] font-semibold text-[var(--accent-hinoki-deep)] uppercase">
+                <span>
+                  {lang === 'vi'
+                    ? `ĐỒNG BỘ 3D · GHẾ ${acousticTelemetry.seatId}`
+                    : `3D SYNCED · SEAT ${acousticTelemetry.seatId}`}
+                </span>
+                <span style={{ color: 'var(--accent-moss)' }}>
+                  {acousticTelemetry.ambientDb} dB
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center font-mono-num text-xs">
+                <div className="washi-surface p-2">
+                  <div className="text-[9px] text-[var(--text-muted)] uppercase">
+                    {lang === 'vi' ? 'Cự Ly Bếp' : 'Chef Dist'}
+                  </div>
+                  <div className="font-bold text-[var(--text-primary)]">
+                    {acousticTelemetry.chefDistanceM}m
+                  </div>
+                </div>
+                <div className="washi-surface p-2">
+                  <div className="text-[9px] text-[var(--text-muted)] uppercase">
+                    {lang === 'vi' ? 'Ấm Cúng' : 'Intimacy'}
+                  </div>
+                  <div className="font-bold text-[var(--accent-hinoki-deep)]">
+                    {acousticTelemetry.intimacyRating}%
+                  </div>
+                </div>
+                <div className="washi-surface p-2">
+                  <div className="text-[9px] text-[var(--text-muted)] uppercase">
+                    {lang === 'vi' ? 'Riêng Tư' : 'Privacy'}
+                  </div>
+                  <div className="font-bold text-[var(--text-primary)]">
+                    {acousticTelemetry.conversationPrivacy}%
+                  </div>
+                </div>
+              </div>
+              <div className="mt-2 text-[11px] text-[var(--text-secondary)]">
+                {lang === 'vi' ? acousticTelemetry.acousticZoneVi : acousticTelemetry.acousticZoneEn}
+              </div>
+              {onJumpTo3dSeatPov && (
+                <button
+                  type="button"
+                  onClick={() => onJumpTo3dSeatPov(active3dSeatId)}
+                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 border py-2 text-[10px] font-semibold tracking-[0.1em] uppercase"
+                  style={{
+                    borderColor: 'var(--accent-hinoki)',
+                    color: 'var(--accent-hinoki-deep)',
+                  }}
+                >
+                  <EyePovIcon className="h-3.5 w-3.5" />
+                  <span>
+                    {lang === 'vi'
+                      ? `Xem Góc Ngồi 3D Thực Tế (${active3dSeatId})`
+                      : `Preview ${active3dSeatId} in 3D Seat POV`}
+                  </span>
+                </button>
+              )}
+            </div>
+
             {/* Step CTA */}
-            <div className="mt-6 border-t pt-5" style={{ borderColor: 'var(--border-hairline)' }}>
+            <div className="mt-5 border-t pt-4" style={{ borderColor: 'var(--border-hairline)' }}>
               <a
-                href="#menus"
-                className="inline-flex w-full items-center justify-center gap-2 border px-5 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase transition-opacity hover:opacity-90"
+                href="#kaiseki-builder"
+                className="inline-flex w-full items-center justify-center gap-2 border px-5 py-3 text-xs font-semibold tracking-[0.14em] uppercase transition-opacity hover:opacity-90"
                 style={{
                   borderColor: 'var(--accent-sumi)',
                   backgroundColor: 'var(--accent-sumi)',
