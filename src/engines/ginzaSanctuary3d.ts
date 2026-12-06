@@ -30,6 +30,14 @@ import {
   type GinzaLightingMood,
   type PlatingVisualStyle,
 } from './omakaseWorkbenchEngine';
+import { createLivingOmakaseActors } from './livingOmakaseActors';
+import {
+  advanceOmakaseDirectorState,
+  createInitialOmakaseDirectorState,
+  evaluateOmakaseChoreography,
+  type OmakaseActivityPhaseId,
+  type OmakaseDirectorState,
+} from './omakaseActivityDirector';
 
 export interface GinzaSanctuarySyncState {
   readonly cameraMode: GinzaCameraMode;
@@ -43,12 +51,15 @@ export interface GinzaSanctuarySyncState {
   readonly sakeTempC: number;
   readonly isZeroProofTea: boolean;
   readonly isPaused: boolean;
+  readonly activityPhase?: OmakaseActivityPhaseId;
+  readonly activityAutoCycle?: boolean;
 }
 
 export interface GinzaSanctuaryCallbacks {
   readonly onSelectSeat: (seatId: HinokiSeatId) => void;
   readonly onHoverSeat: (seatId: HinokiSeatId | null) => void;
   readonly onClickHeroPlate: () => void;
+  readonly onActivityPhaseChange?: (phase: OmakaseActivityPhaseId) => void;
 }
 
 export interface GinzaSanctuaryController {
@@ -1648,12 +1659,13 @@ export function createGinzaSanctuary3D(
   footrestReturn.position.set(3.16, 0.22, -1.16);
   counterGroup.add(footrestReturn);
 
-  // 6A. Head Itamae Inner Workspace Counter + Hinoki Cutting Board (Manaita) + Forged Yanagiba Blade
+  // 6A. Head Itamae Inner Workspace Counter + Hinoki Cutting Board (Manaita) + Reserve Blade
+  // Positioned flush behind Hinoki slab (Z = -0.61..-0.07) so Itamae Kenji stands cleanly behind at Z = -0.84
   const chefWorkCounter = new THREE.Mesh(
-    registry.track(new THREE.BoxGeometry(4.6, 0.84, 0.68)),
+    registry.track(new THREE.BoxGeometry(4.6, 0.88, 0.54)),
     walnutMat
   );
-  chefWorkCounter.position.set(-0.35, 0.42, -0.58);
+  chefWorkCounter.position.set(-0.35, 0.44, -0.34);
   chefWorkCounter.receiveShadow = true;
   counterGroup.add(chefWorkCounter);
 
@@ -1661,15 +1673,15 @@ export function createGinzaSanctuary3D(
     new THREE.BoxGeometry(0.88, 0.055, 0.44)
   );
   const manaita = new THREE.Mesh(manaitaGeo, hinokiMat);
-  manaita.position.set(0.05, 0.945, -0.34);
+  manaita.position.set(0.05, 0.908, -0.34);
   manaita.castShadow = true;
   manaita.receiveShadow = true;
   counterGroup.add(manaita);
 
-  // Forged Yanagiba Sushi Knife resting on a Bizen knife rest next to the cutting board
+  // Reserve forged Yanagiba Sushi Knife resting cleanly to the left of the cutting board
   const yanagibaGroup = new THREE.Group();
-  yanagibaGroup.position.set(-0.28, 0.978, -0.24);
-  yanagibaGroup.rotation.y = 0.22;
+  yanagibaGroup.position.set(-0.64, 0.892, -0.26);
+  yanagibaGroup.rotation.y = 0.24;
   const bladeMesh = new THREE.Mesh(registry.track(createYanagibaBladeGeometry()), steelMat);
   bladeMesh.castShadow = true;
   yanagibaGroup.add(bladeMesh);
@@ -2584,17 +2596,47 @@ export function createGinzaSanctuary3D(
   canvasEl.addEventListener('wheel', onWheel, { passive: false });
 
   // -------------------------------------------------------------------------
+  // 10B. Living Omakase World: Itamae Kenji, 2 Seated VIP Guests, Steam & Aburi Glow
+  // -------------------------------------------------------------------------
+  const livingActors = createLivingOmakaseActors(scene, registry);
+  let directorState: OmakaseDirectorState = createInitialOmakaseDirectorState(
+    initialState.activityAutoCycle ?? true,
+    initialState.activityPhase ?? 'welcome-tea'
+  );
+  let lastEmittedActivityPhase: OmakaseActivityPhaseId = directorState.activePhase;
+
+  // -------------------------------------------------------------------------
   // 11. Zero-Allocation Frame Loop via StudioStageRuntime
   // -------------------------------------------------------------------------
   runtime.start((dt, elapsedSec, scratch) => {
     const stepDt = latestState.isPaused ? 0 : dt;
+
+    // Step Living World Activity Director & animate Itamae Kenji, VIP Guests, Steam & Aburi Halo
+    if (stepDt > 0) {
+      const advanced = advanceOmakaseDirectorState(directorState, stepDt, 0.05);
+      directorState = advanced.state;
+      if (advanced.phaseChanged && directorState.activePhase !== lastEmittedActivityPhase) {
+        lastEmittedActivityPhase = directorState.activePhase;
+        callbacks.onActivityPhaseChange?.(directorState.activePhase);
+      }
+    }
+    const choreography = evaluateOmakaseChoreography(
+      directorState.activePhase,
+      directorState.phaseElapsedSec
+    );
+    livingActors.update(stepDt, elapsedSec, choreography, {
+      cameraMode: latestState.cameraMode,
+      activeSeatId: latestState.activeSeatId,
+      isPaused: latestState.isPaused,
+    });
 
     // Update custom GLSL uniforms
     if (shojiBacklitMat.uniforms.uTime) shojiBacklitMat.uniforms.uTime.value = elapsedSec;
     if (pendantConeMat.uniforms.uTime) pendantConeMat.uniforms.uTime.value = elapsedSec;
     if (emberBedMat.uniforms.uTime) emberBedMat.uniforms.uTime.value = elapsedSec;
     if (emberBedMat.uniforms.uHeatBoost) {
-      emberBedMat.uniforms.uHeatBoost.value = 0.45 + latestState.courseState.searProgress * 0.55;
+      emberBedMat.uniforms.uHeatBoost.value =
+        0.45 + Math.max(latestState.courseState.searProgress, choreography.aburiSearGlow) * 0.55;
     }
     updateVolumetricFieldUniforms(steamVolumetricMat, elapsedSec * 0.65);
 
@@ -2685,6 +2727,39 @@ export function createGinzaSanctuary3D(
         (next.cameraMode === 'room-cutaway') !== (latestState.cameraMode === 'room-cutaway');
       const camChanged =
         next.cameraMode !== latestState.cameraMode || next.activeSeatId !== latestState.activeSeatId;
+      const nextPhase = next.activityPhase ?? directorState.activePhase;
+      const nextAuto = next.activityAutoCycle ?? directorState.autoCycle;
+      const phaseChanged = nextPhase !== directorState.activePhase;
+      if (phaseChanged || nextAuto !== directorState.autoCycle) {
+        directorState = {
+          ...directorState,
+          activePhase: nextPhase,
+          autoCycle: nextAuto,
+          phaseElapsedSec: phaseChanged ? 0 : directorState.phaseElapsedSec,
+        };
+        lastEmittedActivityPhase = nextPhase;
+        if (phaseChanged) {
+          // Pre-warm pose damping slightly on software WebGL so phase clicks immediately show crisp action pose
+          if (runtime.renderTier === 'balanced-swiftshader') {
+            const snapWeights = evaluateOmakaseChoreography(nextPhase, 1.4);
+            for (let i = 0; i < 12; i += 1) {
+              livingActors.update(0.05, 1.4 + i * 0.05, snapWeights, {
+                cameraMode: next.cameraMode,
+                activeSeatId: next.activeSeatId,
+                isPaused: false,
+              });
+            }
+          }
+          if (nextPhase === 'binchotan-aburi') {
+            const burst = spawnBinchotanEmberBurst(
+              4219,
+              42,
+              { x: -0.22, y: 1.0, z: 0.18 }
+            );
+            activeEmbers = [...activeEmbers.slice(-(MAX_EMBERS - 42)), ...burst];
+          }
+        }
+      }
       latestState = next;
       if (moodChanged) {
         applyMoodLighting(next.lightingMood, next.cameraMode === 'room-cutaway');

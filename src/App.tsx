@@ -27,6 +27,13 @@ import {
   type SeasonalMenuId,
 } from './engines/omakaseWorkbenchEngine';
 import {
+  createInitialOmakaseDirectorState,
+  selectOmakasePhase,
+  toggleOmakaseAutoCycle,
+  type OmakaseActivityPhaseId,
+  type OmakaseDirectorState,
+} from './engines/omakaseActivityDirector';
+import {
   evaluatePairingAndAllergens,
   type PairingFlightTierId,
 } from './engines/pairingAllergenEngine';
@@ -257,6 +264,9 @@ export const App: React.FC = () => {
   const [searProgress, setSearProgress] = useState<number>(0.18);
   const [emberBurstNonce, setEmberBurstNonce] = useState<number>(0);
   const [sakeTempC, setSakeTempC] = useState<number>(10);
+  const [livingDirector, setLivingDirector] = useState<OmakaseDirectorState>(() =>
+    createInitialOmakaseDirectorState(true, 'welcome-tea')
+  );
 
   // Seating & Floorplan 2D <-> 3D Synchronized State
   const [reservations] = useState<ReservationRecord[]>(() => loadReservations());
@@ -525,6 +535,26 @@ export const App: React.FC = () => {
     setEmberBurstNonce((n) => n + 1);
   }, []);
 
+  const handleSelectActivityPhase = useCallback((phase: OmakaseActivityPhaseId) => {
+    setLivingDirector((prev) => selectOmakasePhase(prev, phase, true));
+    if (phase === 'binchotan-aburi') {
+      setSearProgress((prev) => Math.max(prev, 0.72));
+      setEmberBurstNonce((n) => n + 1);
+    } else if (phase === 'otoro-slice') {
+      setActiveCourseOrder(11);
+    }
+  }, []);
+
+  const handleToggleActivityAutoCycle = useCallback(() => {
+    setLivingDirector((prev) => toggleOmakaseAutoCycle(prev));
+  }, []);
+
+  const handleAutoAdvanceActivityPhase = useCallback((phase: OmakaseActivityPhaseId) => {
+    setLivingDirector((prev) =>
+      prev.activePhase === phase ? prev : { ...prev, activePhase: phase, phaseElapsedSec: 0 }
+    );
+  }, []);
+
   const handleLockPrivateHold72h = useCallback(async () => {
     const targetSeats: HinokiSeatId[] =
       selectedHinokiSeats.length > 0 ? selectedHinokiSeats : [activeSeatId];
@@ -702,12 +732,17 @@ export const App: React.FC = () => {
           sakeTempC={sakeTempC}
           isZeroProofTea={beverageMode === 'rare_japanese_tea' || labEval.isZeroProof}
           emberBurstNonce={emberBurstNonce}
+          activityPhase={livingDirector.activePhase}
+          activityAutoCycle={livingDirector.autoCycle}
           selectedWaveLabel={`${selectedDate} · ${activeWave.startTime}`}
           liveSeatsAvailable={liveWaveAvail.totalSeatsAvailable}
           partyTotalVnd={pricing.grandTotalVnd}
           activeHold={primaryHold}
           onChangeCameraMode={setCameraMode}
           onChangeLightingMood={setLightingMood}
+          onSelectActivityPhase={handleSelectActivityPhase}
+          onToggleActivityAutoCycle={handleToggleActivityAutoCycle}
+          onAutoAdvanceActivityPhase={handleAutoAdvanceActivityPhase}
           onSelectSeat={handleSelect3dSeat}
           onHoverSeat={setHoveredSeatId}
           onSelectCourseOrder={handleSelectCourseOrder}

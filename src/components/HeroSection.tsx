@@ -16,6 +16,11 @@ import {
   type GinzaCameraMode,
   type GinzaLightingMood,
 } from '../engines/omakaseWorkbenchEngine';
+import {
+  OMAKASE_ACTIVITY_PHASES,
+  getOmakasePhaseSpec,
+  type OmakaseActivityPhaseId,
+} from '../engines/omakaseActivityDirector';
 import { formatMoney, type CurrencyCode } from '../engines/pricing';
 import type { Lang } from '../i18n/translations';
 import {
@@ -44,12 +49,17 @@ export interface HeroSectionProps {
   readonly sakeTempC: number;
   readonly isZeroProofTea: boolean;
   readonly emberBurstNonce: number;
+  readonly activityPhase: OmakaseActivityPhaseId;
+  readonly activityAutoCycle: boolean;
   readonly selectedWaveLabel: string;
   readonly liveSeatsAvailable: number;
   readonly partyTotalVnd: number;
   readonly activeHold: ActiveSeatHold | null;
   readonly onChangeCameraMode: (mode: GinzaCameraMode) => void;
   readonly onChangeLightingMood: (mood: GinzaLightingMood) => void;
+  readonly onSelectActivityPhase: (phase: OmakaseActivityPhaseId) => void;
+  readonly onToggleActivityAutoCycle: () => void;
+  readonly onAutoAdvanceActivityPhase: (phase: OmakaseActivityPhaseId) => void;
   readonly onSelectSeat: (seatId: HinokiSeatId) => void;
   readonly onHoverSeat: (seatId: HinokiSeatId | null) => void;
   readonly onSelectCourseOrder: (order: number) => void;
@@ -95,12 +105,17 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
   sakeTempC,
   isZeroProofTea,
   emberBurstNonce,
+  activityPhase,
+  activityAutoCycle,
   selectedWaveLabel,
   liveSeatsAvailable,
   partyTotalVnd,
   activeHold,
   onChangeCameraMode,
   onChangeLightingMood,
+  onSelectActivityPhase,
+  onToggleActivityAutoCycle,
+  onAutoAdvanceActivityPhase,
   onSelectSeat,
   onHoverSeat,
   onSelectCourseOrder,
@@ -125,6 +140,7 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
   const activeSeat = getHinokiSeatById(activeSeatId);
   const acoustics = getSeatAcousticProfile(activeSeatId);
   const activeCourse = getCourseTelemetryByOrder(activeCourseOrder);
+  const activePhaseSpec = getOmakasePhaseSpec(activityPhase);
   const seatStatusMap = new Map(seatSnapshots.map((s) => [s.seat.id, s.status]));
 
   const stepCourse = (delta: number) => {
@@ -175,48 +191,137 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
             sakeTempC={sakeTempC}
             isZeroProofTea={isZeroProofTea}
             emberBurstNonce={emberBurstNonce}
+            activityPhase={activityPhase}
+            activityAutoCycle={activityAutoCycle}
             onSelectSeat={(seatId) => {
               onSelectSeat(seatId);
             }}
             onHoverSeat={onHoverSeat}
             onClickHeroPlate={() => onChangeCameraMode('macro-plate')}
             onResetCamera={() => onChangeCameraMode('master-wide')}
+            onActivityPhaseAutoChange={onAutoAdvanceActivityPhase}
           />
         </Suspense>
 
-        {/* Minimal Top-Left Ginza Sanctuary Telemetry Pill (never obscures counter center) */}
-        <div className="pointer-events-none absolute top-3 left-3 z-20 flex max-w-[calc(100%-24px)] flex-col items-start gap-1.5 sm:max-w-[560px]">
-          <div className="kuro-hud-glass pointer-events-auto inline-flex items-center gap-2 border px-2.5 py-1">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7AB896]" />
-            <span className="font-mono-num text-[9.5px] font-semibold tracking-[0.11em] text-[#F6F1E7] uppercase sm:whitespace-nowrap">
-              {isVi
-                ? `QUẦY HINOKI · ${liveSeatsAvailable}/14 MỞ · ${
-                    lightingMood === 'candlelight'
-                      ? 'ÁNH NẾN'
-                      : lightingMood === 'washi-daylight'
-                        ? 'WASHI'
-                        : 'GINZA 18:00'
-                  } · ${cameraMode.replace('-', ' ')}`
-                : `KISO HINOKI · ${liveSeatsAvailable}/14 OPEN · ${
-                    lightingMood === 'candlelight'
-                      ? 'CANDLELIGHT'
-                      : lightingMood === 'washi-daylight'
-                        ? 'WASHI DAY'
-                        : 'GINZA 18:00'
-                  } · ${cameraMode.replace('-', ' ')}`}
-            </span>
+        {/* Unified Top HUD Strip: Left Telemetry Pill + Right Omakase Counter Living Course Bar */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
+          <div className="flex max-w-full flex-col items-start gap-1.5 sm:max-w-[390px]">
+            <div className="kuro-hud-glass pointer-events-auto inline-flex max-w-full items-center gap-2 border px-2.5 py-1">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7AB896]" />
+              <span className="font-mono-num truncate text-[9.5px] font-semibold tracking-[0.11em] text-[#F6F1E7] uppercase sm:whitespace-nowrap">
+                {isVi
+                  ? `QUẦY HINOKI · ${liveSeatsAvailable}/14 MỞ · ${
+                      lightingMood === 'candlelight'
+                        ? 'ÁNH NẾN'
+                        : lightingMood === 'washi-daylight'
+                          ? 'WASHI'
+                          : 'GINZA 18:00'
+                    } · ${cameraMode.replace('-', ' ')}`
+                  : `KISO HINOKI · ${liveSeatsAvailable}/14 OPEN · ${
+                      lightingMood === 'candlelight'
+                        ? 'CANDLELIGHT'
+                        : lightingMood === 'washi-daylight'
+                          ? 'WASHI DAY'
+                          : 'GINZA 18:00'
+                    } · ${cameraMode.replace('-', ' ')}`}
+              </span>
+            </div>
+            <div className="kuro-hud-glass pointer-events-auto hidden items-center gap-2 border px-2.5 py-1 sm:inline-flex">
+              <span className="font-jp-serif shrink-0 whitespace-nowrap text-xs text-[#D4B483]">
+                {activeCourse.nameJp}
+              </span>
+              <span className="whitespace-nowrap text-[10px] font-medium text-[#EFE6D8]">
+                {String(activeCourse.order).padStart(2, '0')}/18 ·{' '}
+                {isVi ? activeCourse.nameVi : activeCourse.nameEn}
+              </span>
+              <span className="font-mono-num hidden whitespace-nowrap text-[9px] text-[#C8BA9F] xl:inline">
+                · {selectedWaveLabel}
+              </span>
+            </div>
           </div>
-          <div className="kuro-hud-glass pointer-events-auto hidden items-center gap-2 border px-2.5 py-1 sm:inline-flex">
-            <span className="font-jp-serif shrink-0 whitespace-nowrap text-xs text-[#D4B483]">
-              {activeCourse.nameJp}
-            </span>
-            <span className="whitespace-nowrap text-[10px] font-medium text-[#EFE6D8]">
-              {String(activeCourse.order).padStart(2, '0')}/18 ·{' '}
-              {isVi ? activeCourse.nameVi : activeCourse.nameEn}
-            </span>
-            <span className="font-mono-num hidden whitespace-nowrap text-[9px] text-[#C8BA9F] xl:inline">
-              · {selectedWaveLabel}
-            </span>
+
+          {/* Omakase Counter Living Course Bar (4 Interactive Phases + Auto-Cycle Toggle) */}
+          <div
+            data-testid="living-course-director-bar"
+            className="kuro-hud-glass pointer-events-auto flex max-w-full flex-col gap-1 border px-2 py-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: activePhaseSpec.accentHex }}
+                />
+                <span className="font-jp-serif text-[11px] text-[#D4B483]">
+                  {activePhaseSpec.kanji}
+                </span>
+                <span className="font-mono-num truncate text-[9px] font-semibold tracking-[0.12em] text-[#E6CCA2] uppercase">
+                  {isVi ? 'ITAMAE KENJI · QUẦY SỐNG' : 'ITAMAE KENJI · LIVE COUNTER'}
+                </span>
+              </div>
+              <span className="font-mono-num hidden text-[8.5px] tracking-[0.08em] text-[#C8BA9F] sm:inline">
+                0{activePhaseSpec.order}/04 · {isVi ? activePhaseSpec.labelVi : activePhaseSpec.labelEn}
+              </span>
+            </div>
+            <div
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label={isVi ? 'Nhịp trình diễn quầy Omakase' : 'Omakase living counter course phases'}
+            >
+              {OMAKASE_ACTIVITY_PHASES.map((phase) => {
+                const isActive = phase.id === activityPhase;
+                return (
+                  <button
+                    key={phase.id}
+                    type="button"
+                    data-testid={`living-phase-${phase.id}`}
+                    aria-pressed={isActive}
+                    onClick={() => onSelectActivityPhase(phase.id)}
+                    className="font-mono-num cursor-pointer border px-2 py-0.5 text-[9.5px] font-semibold tracking-[0.05em] uppercase transition-colors"
+                    style={
+                      isActive
+                        ? {
+                            borderColor: '#F6F1E7',
+                            backgroundColor: '#B83B2A',
+                            color: '#F6F1E7',
+                          }
+                        : {
+                            borderColor: 'rgba(212,180,131,0.3)',
+                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            color: '#EDE4D6',
+                          }
+                    }
+                  >
+                    {isVi ? phase.shortVi : phase.shortEn}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-testid="living-phase-auto-toggle"
+                aria-pressed={activityAutoCycle}
+                onClick={onToggleActivityAutoCycle}
+                className="font-mono-num inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 text-[9.5px] font-semibold tracking-[0.06em] uppercase transition-colors"
+                style={
+                  activityAutoCycle
+                    ? {
+                        borderColor: '#7AB896',
+                        backgroundColor: 'rgba(122,184,150,0.18)',
+                        color: '#D9F5E5',
+                      }
+                    : {
+                        borderColor: 'rgba(212,180,131,0.28)',
+                        backgroundColor: 'rgba(255,255,255,0.03)',
+                        color: '#B9AE9D',
+                      }
+                }
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: activityAutoCycle ? '#7AB896' : '#7D7469' }}
+                />
+                <span>{isVi ? 'Tự Động' : 'Auto'}</span>
+              </button>
+            </div>
           </div>
         </div>
 
