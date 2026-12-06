@@ -104,6 +104,11 @@ const PrintableCalligraphyDossier = lazy(() =>
     default: m.PrintableCalligraphyDossier,
   }))
 );
+const ProjectDocsDrawer = lazy(() =>
+  import('./components/ProjectDocsDrawer').then((m) => ({
+    default: m.ProjectDocsDrawer,
+  }))
+);
 
 const THEME_STORAGE_KEY = 'kuro_omakase_theme_v5';
 const LANG_STORAGE_KEY = 'kuro_omakase_lang_v1';
@@ -309,6 +314,7 @@ export const App: React.FC = () => {
   });
   const [comparatorDrawerOpen, setComparatorDrawerOpen] = useState(false);
   const [calligraphyDossierOpen, setCalligraphyDossierOpen] = useState(false);
+  const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
 
   // Sync theme, lang, currency & active holds cleanly
   useEffect(() => {
@@ -348,7 +354,7 @@ export const App: React.FC = () => {
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (calligraphyDossierOpen || comparatorDrawerOpen) return;
+      if (calligraphyDossierOpen || comparatorDrawerOpen || docsDrawerOpen) return;
       const action = resolveStudioShortcut(
         extractShortcutEventLike(e),
         KURO_SECTION_IDS.length,
@@ -376,7 +382,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcutHelpOpen, calligraphyDossierOpen, comparatorDrawerOpen]);
+  }, [shortcutHelpOpen, calligraphyDossierOpen, comparatorDrawerOpen, docsDrawerOpen]);
 
   const t = TRANSLATIONS[lang];
 
@@ -691,10 +697,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('tvt:pause-bg-webgl', {
-        detail: { paused: comparatorDrawerOpen || calligraphyDossierOpen },
+        detail: { paused: comparatorDrawerOpen || calligraphyDossierOpen || docsDrawerOpen },
       })
     );
-  }, [comparatorDrawerOpen, calligraphyDossierOpen]);
+  }, [comparatorDrawerOpen, calligraphyDossierOpen, docsDrawerOpen]);
 
   return (
     <div className="min-h-screen overflow-x-clip">
@@ -712,6 +718,7 @@ export const App: React.FC = () => {
         compareCount={comparedMenuIds.length}
         onOpenComparator={() => setComparatorDrawerOpen(true)}
         onOpenDossier={() => setCalligraphyDossierOpen(true)}
+        onOpenDocs={() => setDocsDrawerOpen(true)}
         onJumpSection={handleJumpSection}
       />
 
@@ -990,6 +997,18 @@ export const App: React.FC = () => {
             guestEmail={guest.email}
             activeHold={primaryHold}
             onClose={() => setCalligraphyDossierOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* Interactive 4-Tab Engineering & Project Documentation Dossier Reader */}
+      {docsDrawerOpen && (
+        <Suspense fallback={null}>
+          <ProjectDocsDrawer
+            lang={lang}
+            open={docsDrawerOpen}
+            onClose={() => setDocsDrawerOpen(false)}
+            hideLauncher
           />
         </Suspense>
       )}

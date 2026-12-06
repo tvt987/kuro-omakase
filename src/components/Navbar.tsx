@@ -18,6 +18,7 @@ export interface NavbarProps {
   readonly compareCount: number;
   readonly onOpenComparator: () => void;
   readonly onOpenDossier: () => void;
+  readonly onOpenDocs: () => void;
   readonly onJumpSection: (id: string) => void;
 }
 
@@ -35,6 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   compareCount,
   onOpenComparator,
   onOpenDossier,
+  onOpenDocs,
   onJumpSection,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -219,6 +221,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <span>{isVi ? 'So Sánh' : 'Compare'}</span>
             <span className="text-[#D4B483]">{compareCount}</span>
+          </button>
+
+          {/* Project Technical Documentation Dossier Launcher */}
+          <button
+            type="button"
+            data-testid="project-docs-launcher"
+            onClick={onOpenDocs}
+            aria-label={isVi ? 'Mở Tài Liệu Kỹ Thuật Dự Án' : 'Open Project Technical Docs'}
+            className="font-mono-num inline-flex h-7 cursor-pointer items-center gap-1 border px-2 text-[9.5px] font-semibold tracking-[0.08em] uppercase transition-colors hover:border-[#F6F1E7]"
+            style={{
+              borderColor: 'rgba(212, 180, 131, 0.52)',
+              backgroundColor: 'rgba(212, 180, 131, 0.16)',
+              color: '#F6F1E7',
+            }}
+          >
+            <span
+              className="hidden h-1.5 w-1.5 rounded-full bg-[#D4B483] sm:inline-block"
+              aria-hidden="true"
+            />
+            <span className="sm:hidden">Docs</span>
+            <span className="hidden sm:inline">{isVi ? 'Tài Liệu' : 'Docs'}</span>
           </button>
 
           {/* A4 Calligraphy Dossier / Hold Vault Trigger */}
