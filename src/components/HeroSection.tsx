@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, memo, startTransition, useEffect, useState } from 'react';
 import type { ActiveSeatHold } from '../engines/apiClient';
 import {
   JUKUSEI_3D_MAX_DAY,
@@ -80,7 +80,7 @@ const LIGHTING_BUTTONS: ReadonlyArray<{
   { id: 'washi-daylight', labelEn: 'Washi Light', labelVi: 'Washi Sáng' },
 ];
 
-export const HeroSection: React.FC<HeroSectionProps> = ({
+export const HeroSection: React.FC<HeroSectionProps> = memo(({
   lang,
   currency,
   cameraMode,
@@ -456,7 +456,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     max={JUKUSEI_3D_MAX_DAY}
                     step={1}
                     value={agingDay}
-                    onChange={(e) => onChangeAgingDay(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextDay = Number(e.target.value);
+                      startTransition(() => onChangeAgingDay(nextDay));
+                    }}
                     className="kuro-slider"
                   />
                 </div>
@@ -579,4 +582,4 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       </div>
     </section>
   );
-};
+});

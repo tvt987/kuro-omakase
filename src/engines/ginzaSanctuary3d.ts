@@ -400,29 +400,30 @@ function createBizenCeramicPbr(registry: DisposableRegistry): {
 }
 
 function createKakejikuScrollTexture(registry: DisposableRegistry): THREE.CanvasTexture {
-  const w = 256;
-  const h = 512;
+  const w = 192;
+  const h = 384;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(0.75, 0.75);
 
   // Raw silk mounting border
   ctx.fillStyle = '#312a24';
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, 256, 512);
 
   // Inner aged washi paper scroll canvas
-  const innerGrad = ctx.createLinearGradient(0, 48, 0, h - 48);
+  const innerGrad = ctx.createLinearGradient(0, 48, 0, 464);
   innerGrad.addColorStop(0, '#eadfcd');
   innerGrad.addColorStop(0.5, '#f2e8d6');
   innerGrad.addColorStop(1, '#dfd1ba');
   ctx.fillStyle = innerGrad;
-  ctx.fillRect(24, 48, w - 48, h - 96);
+  ctx.fillRect(24, 48, 208, 416);
 
   // Gold brocade hairline trim
   ctx.strokeStyle = '#b9935a';
   ctx.lineWidth = 2;
-  ctx.strokeRect(24, 48, w - 48, h - 96);
+  ctx.strokeRect(24, 48, 208, 416);
 
   // Zen Enso ink brush circle
   ctx.strokeStyle = 'rgba(26, 22, 20, 0.85)';
@@ -475,8 +476,10 @@ function paintDynamicNetaCanvas(canvas: HTMLCanvasElement, state: JukuseiCourseS
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const w = canvas.width;
-  const h = canvas.height;
+  ctx.save();
+  ctx.scale(canvas.width / 512, canvas.height / 256);
+  const w = 512;
+  const h = 256;
   const { course, visuals } = state;
 
   ctx.fillStyle = visuals.baseColorHex;
@@ -572,6 +575,7 @@ function paintDynamicNetaCanvas(canvas: HTMLCanvasElement, state: JukuseiCourseS
       ctx.stroke();
     }
   }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -828,8 +832,8 @@ export function createGinzaSanctuary3D(
     hasRaycast: true,
     enablePostBloomOnHighGpu: true,
     bloomOptions: { strength: 0.24, radius: 0.42, threshold: 1.08 },
-    swiftshaderMinFrameIntervalMs: 360,
-    swiftshaderMaxDpr: 0.88,
+    swiftshaderMinFrameIntervalMs: 120,
+    swiftshaderMaxDpr: 0.85,
   });
 
   const registry = runtime.registry;
@@ -839,21 +843,28 @@ export function createGinzaSanctuary3D(
     renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
-  // Zero-clearcoat single-lobe PBR fast path on SwiftShader; full dual-lobe clearcoat on GPU
+  // Single-lobe calibrated glossy MeshStandardMaterial (0 MeshPhysicalMaterial clearcoat shader bloat!)
   const makeGlossyMaterial = (
-    params: THREE.MeshPhysicalMaterialParameters
-  ): THREE.MeshStandardMaterial => {
-    if (isSoftwareTier) {
-      const {
-        clearcoat: _cc,
-        clearcoatRoughness: _ccr,
-        ior: _ior,
-        transmission: _tr,
-        ...stdParams
-      } = params;
-      return registry.track(new THREE.MeshStandardMaterial(stdParams));
+    params: THREE.MeshStandardMaterialParameters & {
+      clearcoat?: number;
+      clearcoatRoughness?: number;
+      ior?: number;
+      transmission?: number;
     }
-    return registry.track(new THREE.MeshPhysicalMaterial(params));
+  ): THREE.MeshStandardMaterial => {
+    const {
+      clearcoat: _cc,
+      clearcoatRoughness: _ccr,
+      ior: _ior,
+      transmission: _tr,
+      ...stdParams
+    } = params;
+    return registry.track(
+      new THREE.MeshStandardMaterial({
+        envMapIntensity: 1.42,
+        ...stdParams,
+      })
+    );
   };
 
   // 1. Cached PMREM IBL Studio Environment (AtelierSoftboxPMREM — zero dull plastic!)
@@ -861,10 +872,10 @@ export function createGinzaSanctuary3D(
   registry.track(pmremRig);
   pmremRig.applyToScene(scene, 1.05);
 
-  // 2. Procedural PBR Material Stacks (20+ GPU textures tracked in DisposableRegistry)
+  // 2. Procedural PBR Material Stacks (256x256 tileable maps -> 4x faster T=0 boot!)
   const hinokiPbr = createArchitecturalWoodPbr({
     preset: 'hinoki-cypress',
-    size: 512,
+    size: 256,
     planks: 1,
     repeatX: 1.4,
     repeatY: 1.6,
@@ -873,7 +884,7 @@ export function createGinzaSanctuary3D(
   });
   const shouSugiBanPbr = createArchitecturalWoodPbr({
     preset: 'smoked-oak',
-    size: 512,
+    size: 256,
     planks: 10,
     repeatX: 3,
     repeatY: 2,
@@ -882,7 +893,7 @@ export function createGinzaSanctuary3D(
   });
   const walnutSlatPbr = createArchitecturalWoodPbr({
     preset: 'walnut-slat',
-    size: 512,
+    size: 256,
     planks: 8,
     repeatX: 2,
     repeatY: 2,
@@ -890,14 +901,14 @@ export function createGinzaSanctuary3D(
     registry,
   });
   const slateFloorPbr = createArchitecturalConcretePbr({
-    size: 512,
+    size: 256,
     repeatX: 5,
     repeatY: 5,
     seed: 419,
     registry,
   });
   const travertinePbr = createItalianTravertinePbr({
-    size: 512,
+    size: 256,
     repeatX: 2,
     repeatY: 2,
     seed: 523,
@@ -930,10 +941,10 @@ export function createGinzaSanctuary3D(
   const scrollTex = createKakejikuScrollTexture(registry);
   const emberSpriteTex = createEmberSpriteTexture(registry);
 
-  // Dynamic fish neta canvas texture
+  // Dynamic fish neta canvas texture (256x128 fast procedural canvas)
   const netaCanvas = document.createElement('canvas');
-  netaCanvas.width = 512;
-  netaCanvas.height = 256;
+  netaCanvas.width = 256;
+  netaCanvas.height = 128;
   paintDynamicNetaCanvas(netaCanvas, initialState.courseState);
   const netaTex = registry.track(new THREE.CanvasTexture(netaCanvas));
   netaTex.colorSpace = THREE.SRGBColorSpace;
@@ -992,21 +1003,44 @@ export function createGinzaSanctuary3D(
   keyDirLight.shadow.bias = -0.0005;
   scene.add(keyDirLight);
 
-  const counterHeroLight = new THREE.PointLight('#ffe0b2', 3.4, 7.5, 1.5);
-  counterHeroLight.position.set(0.35, 2.28, 0.35);
-  if (!isSoftwareTier) scene.add(counterHeroLight);
+  // Warm secondary directional counter/hearth fill + crisp additive emissive light fixtures (0 PointLights!)
+  const warmAccentFillLight = new THREE.DirectionalLight('#ffd7a2', 1.15);
+  warmAccentFillLight.position.set(-2.4, 2.8, 1.4);
+  scene.add(warmAccentFillLight);
 
-  const hearthGlowLight = new THREE.PointLight('#ff6d28', 2.8, 6.2, 1.6);
-  hearthGlowLight.position.set(-2.95, 1.38, -0.45);
-  if (!isSoftwareTier) scene.add(hearthGlowLight);
+  const auraSphereGeo = registry.track(new THREE.SphereGeometry(0.16, 12, 8));
+  const hearthAuraMat = registry.track(
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#ff6d28'),
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const hearthAuraMesh = new THREE.Mesh(auraSphereGeo, hearthAuraMat);
+  hearthAuraMesh.position.set(-2.95, 1.08, -0.45);
+  hearthAuraMesh.scale.set(2.4, 1.2, 2.4);
+  scene.add(hearthAuraMesh);
 
-  const tokonomaLight = new THREE.PointLight('#ffd498', 2.4, 5.8, 1.5);
-  tokonomaLight.position.set(4.1, 2.55, -2.55);
-  if (!isSoftwareTier) scene.add(tokonomaLight);
+  const sconceAuraMat = registry.track(
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#ffd89e'),
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const tokonomaAuraMesh = new THREE.Mesh(auraSphereGeo, sconceAuraMat);
+  tokonomaAuraMesh.position.set(4.1, 2.48, -2.55);
+  tokonomaAuraMesh.scale.set(1.8, 1.4, 1.8);
+  scene.add(tokonomaAuraMesh);
 
-  const cellarLight = new THREE.PointLight('#ffe0a8', 2.6, 6.5, 1.4);
-  cellarLight.position.set(4.65, 2.05, -0.35);
-  if (!isSoftwareTier) scene.add(cellarLight);
+  const cellarAuraMesh = new THREE.Mesh(auraSphereGeo, sconceAuraMat);
+  cellarAuraMesh.position.set(4.65, 2.02, -0.35);
+  cellarAuraMesh.scale.set(1.8, 1.8, 1.8);
+  scene.add(cellarAuraMesh);
 
   // -------------------------------------------------------------------------
   // 5. Complete Enclosed Michelin Ginza Architectural Room (ZERO Black Void!)
@@ -2053,11 +2087,11 @@ export function createGinzaSanctuary3D(
     g.add(riceBase);
 
     const uniMat = registry.track(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: '#eb821e',
-        roughness: 0.24,
-        clearcoat: 0.82,
-        clearcoatRoughness: 0.16,
+        roughness: 0.2,
+        metalness: 0.08,
+        envMapIntensity: 1.45,
       })
     );
     const uniTongueGeo = registry.track(new THREE.SphereGeometry(0.028, 16, 12));
@@ -2074,7 +2108,7 @@ export function createGinzaSanctuary3D(
     // Gleaming Oscietra Caviar pearls (InstancedMesh)
     const caviarGeo = registry.track(new THREE.SphereGeometry(0.0052, 10, 8));
     const caviarMat = registry.track(
-      new THREE.MeshPhysicalMaterial({ color: '#141513', roughness: 0.08, clearcoat: 1.0, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: '#141513', roughness: 0.08, metalness: 0.32, envMapIntensity: 1.6 })
     );
     const caviarInst = new THREE.InstancedMesh(caviarGeo, caviarMat, 22);
     for (let i = 0; i < 22; i += 1) {
@@ -2130,11 +2164,11 @@ export function createGinzaSanctuary3D(
     g.add(hotStone);
 
     const wagyuMat = registry.track(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: '#6b2722',
-        roughness: 0.26,
-        clearcoat: 0.78,
-        clearcoatRoughness: 0.18,
+        roughness: 0.22,
+        metalness: 0.08,
+        envMapIntensity: 1.38,
       })
     );
     const truffleMat = registry.track(new THREE.MeshStandardMaterial({ color: '#1c1816', roughness: 0.74 }));
@@ -2155,7 +2189,7 @@ export function createGinzaSanctuary3D(
     // Cured golden egg yolk velvet sphere
     const yolk = new THREE.Mesh(
       registry.track(new THREE.SphereGeometry(0.024, 18, 14)),
-      registry.track(new THREE.MeshPhysicalMaterial({ color: '#e58e1a', roughness: 0.12, clearcoat: 1.0 }))
+      registry.track(new THREE.MeshStandardMaterial({ color: '#e58e1a', roughness: 0.1, metalness: 0.06, envMapIntensity: 1.5 }))
     );
     yolk.scale.set(1.1, 0.78, 1.1);
     yolk.position.set(0.095, 0.052, 0.065);
@@ -2188,7 +2222,7 @@ export function createGinzaSanctuary3D(
 
     const dashiBroth = new THREE.Mesh(
       registry.track(new THREE.CircleGeometry(0.026, 18)),
-      registry.track(new THREE.MeshPhysicalMaterial({ color: '#d49a42', roughness: 0.08, clearcoat: 1.0 }))
+      registry.track(new THREE.MeshStandardMaterial({ color: '#d49a42', roughness: 0.08, metalness: 0.08, envMapIntensity: 1.45 }))
     );
     dashiBroth.rotation.x = -Math.PI / 2;
     dashiBroth.position.set(0.11, 0.048, 0.052);
@@ -2201,11 +2235,11 @@ export function createGinzaSanctuary3D(
     const vessel = new THREE.Mesh(
       registry.track(createChawanmushiVesselGeometry()),
       registry.track(
-        new THREE.MeshPhysicalMaterial({
+        new THREE.MeshStandardMaterial({
           color: '#781f1a',
-          roughness: 0.14,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.08,
+          roughness: 0.12,
+          metalness: 0.16,
+          envMapIntensity: 1.55,
         })
       )
     );
@@ -2291,8 +2325,10 @@ export function createGinzaSanctuary3D(
 
   const applyMoodLighting = (mood: GinzaLightingMood, isCutaway: boolean) => {
     const swBoost = isSoftwareTier ? 1.24 : 1.0;
+    const bgCol =
+      scene.background instanceof THREE.Color ? scene.background : (scene.background = new THREE.Color('#1c1612'));
     if (mood === 'candlelight') {
-      scene.background = new THREE.Color('#0c0805');
+      bgCol.set('#0c0805');
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.set('#0c0805');
         scene.fog.density = 0.044;
@@ -2304,17 +2340,16 @@ export function createGinzaSanctuary3D(
       hemiLight.intensity = isSoftwareTier ? 0.42 : 0.28;
       keyDirLight.color.set('#ff9e42');
       keyDirLight.intensity = isSoftwareTier ? 1.15 : 0.68;
-      counterHeroLight.color.set('#ffa642');
-      counterHeroLight.intensity = 5.2;
-      hearthGlowLight.intensity = 5.4;
-      tokonomaLight.intensity = 2.6;
-      cellarLight.intensity = 2.1;
+      warmAccentFillLight.color.set('#ff9d47');
+      warmAccentFillLight.intensity = 1.65;
+      hearthAuraMat.opacity = 0.42;
+      sconceAuraMat.opacity = 0.24;
       if (shojiBacklitMat.uniforms.uWarmth) shojiBacklitMat.uniforms.uWarmth.value = 1.38;
       if (shojiBacklitMat.uniforms.uBrightness) shojiBacklitMat.uniforms.uBrightness.value = 0.32;
       if (pendantConeMat.uniforms.uOpacity) pendantConeMat.uniforms.uOpacity.value = 0.28;
       if (pendantConeMat.uniforms.uColor) (pendantConeMat.uniforms.uColor.value as THREE.Color).set('#ff9e3d');
     } else if (mood === 'washi-daylight') {
-      scene.background = new THREE.Color('#e6dccb');
+      bgCol.set('#e6dccb');
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.set('#e6dccb');
         scene.fog.density = 0.012;
@@ -2326,18 +2361,17 @@ export function createGinzaSanctuary3D(
       hemiLight.intensity = 1.45 * swBoost;
       keyDirLight.color.set('#fff8ec');
       keyDirLight.intensity = 2.95 * swBoost;
-      counterHeroLight.color.set('#fff4df');
-      counterHeroLight.intensity = 2.4;
-      hearthGlowLight.intensity = 2.2;
-      tokonomaLight.intensity = 2.2;
-      cellarLight.intensity = 2.2;
+      warmAccentFillLight.color.set('#fff2dc');
+      warmAccentFillLight.intensity = 0.78;
+      hearthAuraMat.opacity = 0.16;
+      sconceAuraMat.opacity = 0.1;
       if (shojiBacklitMat.uniforms.uWarmth) shojiBacklitMat.uniforms.uWarmth.value = 0.8;
       if (shojiBacklitMat.uniforms.uBrightness) shojiBacklitMat.uniforms.uBrightness.value = 1.22;
       if (pendantConeMat.uniforms.uOpacity) pendantConeMat.uniforms.uOpacity.value = 0.08;
       if (pendantConeMat.uniforms.uColor) (pendantConeMat.uniforms.uColor.value as THREE.Color).set('#ffe8c4');
     } else {
       // Default: Michelin Ginza 18:00 Service Atmosphere
-      scene.background = new THREE.Color('#1c1612');
+      bgCol.set('#1c1612');
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.set('#1c1612');
         scene.fog.density = 0.019;
@@ -2349,11 +2383,10 @@ export function createGinzaSanctuary3D(
       hemiLight.intensity = 1.02 * swBoost;
       keyDirLight.color.set('#ffebd0');
       keyDirLight.intensity = 2.35 * swBoost;
-      counterHeroLight.color.set('#ffe0b2');
-      counterHeroLight.intensity = 3.6;
-      hearthGlowLight.intensity = 3.2;
-      tokonomaLight.intensity = 2.6;
-      cellarLight.intensity = 2.8;
+      warmAccentFillLight.color.set('#ffd7a2');
+      warmAccentFillLight.intensity = 1.15;
+      hearthAuraMat.opacity = 0.28;
+      sconceAuraMat.opacity = 0.18;
       if (shojiBacklitMat.uniforms.uWarmth) shojiBacklitMat.uniforms.uWarmth.value = 1.0;
       if (shojiBacklitMat.uniforms.uBrightness) shojiBacklitMat.uniforms.uBrightness.value = 0.78;
       if (pendantConeMat.uniforms.uOpacity) pendantConeMat.uniforms.uOpacity.value = 0.16;
@@ -2373,39 +2406,51 @@ export function createGinzaSanctuary3D(
 
   const cushionTmpColor = new THREE.Color();
   const coasterTmpColor = new THREE.Color();
+  let lastStoolsSig = '';
+  let lastCourseSig = '';
 
   const applyStoolsAndCourse = (state: GinzaSanctuarySyncState) => {
-    const snapMap = new Map(state.seatSnapshots.map((s) => [s.seat.id, s.status]));
-    HINOKI_14_SEATS.forEach((seat, idx) => {
-      const status = snapMap.get(seat.id) ?? 'Available';
-      const isActive = seat.id === state.activeSeatId;
-      const isHovered = seat.id === state.hoveredSeatId;
+    const stoolsSig =
+      `${state.activeSeatId}|${state.hoveredSeatId ?? ''}|` +
+      state.seatSnapshots.map((s) => `${s.seat.id}:${s.status}`).join(',');
+    if (stoolsSig !== lastStoolsSig) {
+      lastStoolsSig = stoolsSig;
+      const snapMap = new Map(state.seatSnapshots.map((s) => [s.seat.id, s.status]));
+      HINOKI_14_SEATS.forEach((seat, idx) => {
+        const status = snapMap.get(seat.id) ?? 'Available';
+        const isActive = seat.id === state.activeSeatId;
+        const isHovered = seat.id === state.hoveredSeatId;
 
-      if (status === 'Reserved') {
-        cushionTmpColor.set('#1b1815');
-        coasterTmpColor.set('#5c5248');
-      } else if (status === 'Selected' || isActive) {
-        cushionTmpColor.set(isActive ? '#d14330' : '#a83526');
-        coasterTmpColor.set('#f06c55');
-      } else {
-        cushionTmpColor.set(isHovered ? '#6e523a' : '#352a22');
-        coasterTmpColor.set(isHovered ? '#f0d29c' : '#c8a572');
-      }
-      stoolCushionsInst.setColorAt(idx, cushionTmpColor);
-      stoolCoastersInst.setColorAt(idx, coasterTmpColor);
-    });
-    if (stoolCushionsInst.instanceColor) stoolCushionsInst.instanceColor.needsUpdate = true;
-    if (stoolCoastersInst.instanceColor) stoolCoastersInst.instanceColor.needsUpdate = true;
+        if (status === 'Reserved') {
+          cushionTmpColor.set('#1b1815');
+          coasterTmpColor.set('#5c5248');
+        } else if (status === 'Selected' || isActive) {
+          cushionTmpColor.set(isActive ? '#d14330' : '#a83526');
+          coasterTmpColor.set('#f06c55');
+        } else {
+          cushionTmpColor.set(isHovered ? '#6e523a' : '#352a22');
+          coasterTmpColor.set(isHovered ? '#f0d29c' : '#c8a572');
+        }
+        stoolCushionsInst.setColorAt(idx, cushionTmpColor);
+        stoolCoastersInst.setColorAt(idx, coasterTmpColor);
+      });
+      if (stoolCushionsInst.instanceColor) stoolCushionsInst.instanceColor.needsUpdate = true;
+      if (stoolCoastersInst.instanceColor) stoolCoastersInst.instanceColor.needsUpdate = true;
+    }
 
     // Swap sculpted 3D course plating composition
     for (const [styleKey, grp] of Object.entries(courseGroups)) {
       grp.visible = styleKey === state.platingStyle;
     }
 
-    // Repaint dynamic neta marbling/sear texture & update sheen
-    paintDynamicNetaCanvas(netaCanvas, state.courseState);
-    netaTex.needsUpdate = true;
-    netaMat.roughness = state.courseState.visuals.sheenRoughness;
+    // Repaint dynamic neta marbling/sear texture ONLY when course/aging/sear actually changes!
+    const courseSig = `${state.courseState.course.id}:${state.courseState.agingDay}:${state.courseState.searProgress.toFixed(3)}`;
+    if (courseSig !== lastCourseSig) {
+      lastCourseSig = courseSig;
+      paintDynamicNetaCanvas(netaCanvas, state.courseState);
+      netaTex.needsUpdate = true;
+      netaMat.roughness = state.courseState.visuals.sheenRoughness;
+    }
 
     // Update Sake / Kyoto Tea liquid tint & warm sake steam
     sakeLiquidMat.color.set(state.isZeroProofTea ? '#5b8a58' : '#f2dfb0');
@@ -2416,8 +2461,21 @@ export function createGinzaSanctuary3D(
   applyMoodLighting(initialState.lightingMood, initialState.cameraMode === 'room-cutaway');
   applyStoolsAndCourse(initialState);
 
-  const pickRaycast = (clientX: number, clientY: number): { seatId?: HinokiSeatId; isHeroPlate?: boolean } => {
-    const rect = canvasEl.getBoundingClientRect();
+  let cachedRect: DOMRect | null = null;
+  let cachedRectMs = 0;
+  let lastRaycastMs = 0;
+  let lastHoveredSeatEmit: HinokiSeatId | null = initialState.hoveredSeatId;
+
+  const getCanvasRect = (nowMs: number): DOMRect => {
+    if (!cachedRect || nowMs - cachedRectMs > 250) {
+      cachedRect = canvasEl.getBoundingClientRect();
+      cachedRectMs = nowMs;
+    }
+    return cachedRect;
+  };
+
+  const pickRaycast = (clientX: number, clientY: number, nowMs: number): { seatId?: HinokiSeatId; isHeroPlate?: boolean } => {
+    const rect = getCanvasRect(nowMs);
     if (rect.width <= 0 || rect.height <= 0) return {};
     runtime.scratch.vec2A.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -2447,6 +2505,11 @@ export function createGinzaSanctuary3D(
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     canvasEl.style.cursor = 'grabbing';
+    try {
+      canvasEl.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointer events without active pointerId
+    }
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -2463,19 +2526,42 @@ export function createGinzaSanctuary3D(
       return;
     }
 
-    const hit = pickRaycast(e.clientX, e.clientY);
+    const nowMs = performance.now();
+    if (nowMs - lastRaycastMs < 45) {
+      return;
+    }
+    lastRaycastMs = nowMs;
+
+    const hit = pickRaycast(e.clientX, e.clientY, nowMs);
     canvasEl.style.cursor = hit.seatId || hit.isHeroPlate ? 'pointer' : 'grab';
-    if (hit.seatId !== latestState.hoveredSeatId) {
-      callbacks.onHoverSeat(hit.seatId ?? null);
+    const nextSeat = hit.seatId ?? null;
+    if (nextSeat !== lastHoveredSeatEmit) {
+      lastHoveredSeatEmit = nextSeat;
+      callbacks.onHoverSeat(nextSeat);
+    }
+  };
+
+  const onPointerLeave = () => {
+    if (!isDragging && lastHoveredSeatEmit !== null) {
+      lastHoveredSeatEmit = null;
+      canvasEl.style.cursor = 'grab';
+      callbacks.onHoverSeat(null);
     }
   };
 
   const onPointerUp = (e: PointerEvent) => {
     if (!isDragging) return;
     isDragging = false;
+    try {
+      if (canvasEl.hasPointerCapture(e.pointerId)) {
+        canvasEl.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
     canvasEl.style.cursor = 'grab';
     if (!dragMoved) {
-      const hit = pickRaycast(e.clientX, e.clientY);
+      const hit = pickRaycast(e.clientX, e.clientY, performance.now());
       if (hit.seatId) {
         callbacks.onSelectSeat(hit.seatId);
       } else if (hit.isHeroPlate) {
@@ -2492,8 +2578,9 @@ export function createGinzaSanctuary3D(
   };
 
   canvasEl.addEventListener('pointerdown', onPointerDown);
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', onPointerUp);
+  canvasEl.addEventListener('pointermove', onPointerMove);
+  canvasEl.addEventListener('pointerleave', onPointerLeave);
+  canvasEl.addEventListener('pointerup', onPointerUp);
   canvasEl.addEventListener('wheel', onWheel, { passive: false });
 
   // -------------------------------------------------------------------------
@@ -2513,11 +2600,9 @@ export function createGinzaSanctuary3D(
 
     // Subtle organic hearth flicker & warm ambient life
     if (!latestState.isPaused) {
-      const flicker = Math.sin(elapsedSec * 5.2) * 0.16 + Math.cos(elapsedSec * 8.7) * 0.08;
-      hearthGlowLight.intensity =
-        (latestState.lightingMood === 'candlelight' ? 4.3 : 3.0) +
-        flicker +
-        latestState.courseState.searProgress * 1.4;
+      const flicker = Math.sin(elapsedSec * 5.2) * 0.03 + Math.cos(elapsedSec * 8.7) * 0.015;
+      const baseAura = latestState.lightingMood === 'candlelight' ? 0.42 : latestState.lightingMood === 'washi-daylight' ? 0.16 : 0.28;
+      hearthAuraMat.opacity = Math.max(0.08, Math.min(0.65, baseAura + flicker + latestState.courseState.searProgress * 0.14));
       plateSteamRibbon.rotation.y = elapsedSec * 0.45;
       sakeSteamRibbon.rotation.y = -elapsedSec * 0.55;
       hearthSteam.rotation.y = elapsedSec * 0.3;
@@ -2589,7 +2674,8 @@ export function createGinzaSanctuary3D(
     camera.lookAt(currentTarget);
   });
 
-  // Render an immediate crisp frame so SwiftShader telemetry & hero pixels are ready right away
+  // Precompile shaders once & render an immediate crisp frame
+  runtime.precompileShaders();
   runtime.renderSingleFrame(0.016);
 
   return {
@@ -2617,8 +2703,8 @@ export function createGinzaSanctuary3D(
         }
       }
       applyStoolsAndCourse(next);
-      // Force one immediate frame on SwiftShader so Playwright interactions see instant visual response
-      runtime.renderSingleFrame(0.016);
+      // Schedule next paced rAF frame non-blockingly (ZERO synchronous renderer.render() stall on clicks!)
+      runtime.requestImmediateFrame();
     },
     triggerEmberBurst(seed: number): void {
       const burst = spawnBinchotanEmberBurst(
@@ -2627,18 +2713,19 @@ export function createGinzaSanctuary3D(
         { x: HERO_PLATE_POS.x, y: HERO_PLATE_POS.y + 0.08, z: HERO_PLATE_POS.z }
       );
       activeEmbers = [...activeEmbers.slice(-(MAX_EMBERS - 64)), ...burst];
-      runtime.renderSingleFrame(0.016);
+      runtime.requestImmediateFrame();
     },
     resetOrbit(): void {
       orbitAzimuth = 0;
       orbitPolar = 0;
       orbitZoom = 1.0;
-      runtime.renderSingleFrame(0.016);
+      runtime.requestImmediateFrame();
     },
     dispose(): void {
       canvasEl.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      canvasEl.removeEventListener('pointermove', onPointerMove);
+      canvasEl.removeEventListener('pointerleave', onPointerLeave);
+      canvasEl.removeEventListener('pointerup', onPointerUp);
       canvasEl.removeEventListener('wheel', onWheel);
       runtime.dispose();
     },

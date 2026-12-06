@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, startTransition, useDeferredValue, useMemo, useState } from 'react';
 import {
   COURSE_18_TELEMETRY,
   evaluateCourseSommelierRadar,
@@ -49,7 +49,7 @@ function buildRadarPolygon(
     .join(' ');
 }
 
-export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = ({
+export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = memo(({
   lang,
   currency,
   activeCourseOrder,
@@ -64,11 +64,12 @@ export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = (
 }) => {
   const isVi = lang === 'vi';
   const [customOverrides, setCustomOverrides] = useState<Partial<CourseChemicalProfile>>({});
+  const deferredOverrides = useDeferredValue(customOverrides);
   const [selectedNetaId, setSelectedNetaId] = useState<SeasonalNetaId>('oma_hon_maguro_otoro');
 
   const radar = useMemo(
-    () => evaluateCourseSommelierRadar(activeCourseOrder, beverageMode, customOverrides),
-    [activeCourseOrder, beverageMode, customOverrides]
+    () => evaluateCourseSommelierRadar(activeCourseOrder, beverageMode, deferredOverrides),
+    [activeCourseOrder, beverageMode, deferredOverrides]
   );
 
   const jukusei = useMemo(
@@ -291,7 +292,9 @@ export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = (
                     onChange={(e) => {
                       const nextVal = Number(e.target.value);
                       setCustomOverrides((prev) => ({ ...prev, [slider.key]: nextVal }));
-                      onSyncSakeTempTo3D(radar.radarAxes.servingTempC);
+                      startTransition(() => {
+                        onSyncSakeTempTo3D(radar.radarAxes.servingTempC);
+                      });
                     }}
                     className="kuro-slider"
                   />
@@ -530,4 +533,4 @@ export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = (
       </div>
     </section>
   );
-};
+});

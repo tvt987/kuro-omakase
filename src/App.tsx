@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   probeSameOriginLiveApi,
   resolveInitialApiMode,
@@ -120,8 +120,12 @@ const KURO_SHORTCUT_ITEMS: readonly StudioShortcutItem[] = [
   { keys: '?', labelEn: 'Shortcut Legend', labelVi: 'Bảng phím tắt' },
 ];
 
-const StudioBandFallback: React.FC<{ id: string; label: string }> = ({ id, label }) => (
-  <section id={id} aria-busy="true" className="no-print tatami-rule py-12">
+const StudioBandFallback: React.FC<{ id: string; label: string; minHeightClass?: string }> = ({
+  id,
+  label,
+  minHeightClass = 'min-h-[480px]',
+}) => (
+  <section id={id} aria-busy="true" className={`no-print tatami-rule py-12 ${minHeightClass}`}>
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
       <div className="washi-card flex items-center justify-between p-6">
         <span
@@ -137,6 +141,56 @@ const StudioBandFallback: React.FC<{ id: string; label: string }> = ({ id, label
     </div>
   </section>
 );
+
+const DeferredStudioBand: React.FC<{
+  id: string;
+  label: string;
+  forceMount: boolean;
+  children: React.ReactNode;
+}> = ({ id, label, forceMount, children }) => {
+  const [mounted, setMounted] = useState(forceMount);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (forceMount && !mounted) {
+      setMounted(true);
+    }
+  }, [forceMount, mounted]);
+
+  useEffect(() => {
+    if (mounted) return undefined;
+    const node = hostRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setMounted(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          startTransition(() => setMounted(true));
+        }
+      },
+      { rootMargin: '550px 0px' }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [mounted]);
+
+  if (!mounted) {
+    return (
+      <div ref={hostRef}>
+        <StudioBandFallback id={id} label={label} minHeightClass="min-h-[440px]" />
+      </div>
+    );
+  }
+
+  return (
+    <Suspense fallback={<StudioBandFallback id={id} label={label} minHeightClass="min-h-[480px]" />}>
+      {children}
+    </Suspense>
+  );
+};
 
 function readStoredValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -406,8 +460,15 @@ export const App: React.FC = () => {
 
   const primaryHold = currentHoldList[0] ?? Object.values(activeHolds)[0] ?? null;
 
+  const [forceMountBands, setForceMountBands] = useState(false);
+
   const handleJumpSection = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id !== 'top') {
+      setForceMountBands(true);
+    }
+    window.requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
   }, []);
 
   const handleProbeApi = useCallback(async () => {
@@ -597,6 +658,14 @@ export const App: React.FC = () => {
     });
   };
 
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('tvt:pause-bg-webgl', {
+        detail: { paused: comparatorDrawerOpen || calligraphyDossierOpen },
+      })
+    );
+  }, [comparatorDrawerOpen, calligraphyDossierOpen]);
+
   return (
     <div className="min-h-screen overflow-x-clip">
       <Navbar
@@ -655,7 +724,7 @@ export const App: React.FC = () => {
         />
 
         {/* MODULE 2: 2D/3D COUNTER FLOORPLAN & SIGHTLINE/ACOUSTIC SEATING STUDIO */}
-        <Suspense fallback={<StudioBandFallback id="floorplan" label={t.nav.floorplan} />}>
+        <DeferredStudioBand id="floorplan" label={t.nav.floorplan} forceMount={forceMountBands}>
           <FloorplanSection
             t={t}
             lang={lang}
@@ -702,10 +771,10 @@ export const App: React.FC = () => {
               handleJumpSection('top');
             }}
           />
-        </Suspense>
+        </DeferredStudioBand>
 
         {/* MODULE 3: 4-SEASON KAISEKI & ALLERGEN PROGRESSION BUILDER */}
-        <Suspense fallback={<StudioBandFallback id="kaiseki-builder" label="Kaiseki Builder" />}>
+        <DeferredStudioBand id="kaiseki-builder" label="Kaiseki Builder" forceMount={forceMountBands}>
           <SeasonalKaisekiBuilder
             lang={lang}
             currency={currency}
@@ -735,10 +804,10 @@ export const App: React.FC = () => {
               handleJumpSection('top');
             }}
           />
-        </Suspense>
+        </DeferredStudioBand>
 
         {/* MODULE 4: MASTER KIKISAKE-SHI SAKE & BURGUNDY PAIRING STUDIO */}
-        <Suspense fallback={<StudioBandFallback id="sommelier-studio" label="Kikisake-shi Studio" />}>
+        <DeferredStudioBand id="sommelier-studio" label="Kikisake-shi Studio" forceMount={forceMountBands}>
           <KikisakeSommelierStudio
             lang={lang}
             currency={currency}
@@ -760,10 +829,10 @@ export const App: React.FC = () => {
               handleJumpSection('top');
             }}
           />
-        </Suspense>
+        </DeferredStudioBand>
 
         {/* MODULE 5: 3-MENU / 3-PAIRING SIDE-BY-SIDE COMPARATOR */}
-        <Suspense fallback={<StudioBandFallback id="comparator-band" label="3x3 Comparator" />}>
+        <DeferredStudioBand id="comparator-band" label="3x3 Comparator" forceMount={forceMountBands}>
           <OmakaseComparatorDrawer
             lang={lang}
             currency={currency}
@@ -785,10 +854,10 @@ export const App: React.FC = () => {
             onApplyPairingTier={setPairingTierId}
             mode="band"
           />
-        </Suspense>
+        </DeferredStudioBand>
 
         {/* MODULE 6: MULTI-CURRENCY 72H SEAT HOLD (409 GUARD) & A4 CALLIGRAPHY DOSSIER */}
-        <Suspense fallback={<StudioBandFallback id="hold-dossier" label="72h Seat Hold & Dossier" />}>
+        <DeferredStudioBand id="hold-dossier" label="72h Seat Hold & Dossier" forceMount={forceMountBands}>
           <SeatHoldAndDossierStudio
             lang={lang}
             currency={currency}
@@ -817,7 +886,7 @@ export const App: React.FC = () => {
             }}
             onOpenCalligraphyDossier={() => setCalligraphyDossierOpen(true)}
           />
-        </Suspense>
+        </DeferredStudioBand>
       </main>
 
       <Footer t={t} />

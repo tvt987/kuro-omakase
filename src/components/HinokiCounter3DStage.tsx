@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import {
   createGinzaSanctuary3D,
   type GinzaSanctuaryController,
@@ -35,7 +35,7 @@ export interface HinokiCounter3DStageProps {
   readonly onResetCamera: () => void;
 }
 
-export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
+export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
   lang,
   cameraMode,
   lightingMood,
@@ -204,4 +204,4 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = ({
       }
     />
   );
-};
+});
