@@ -65,6 +65,7 @@ export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = m
   const isVi = lang === 'vi';
   const [customOverrides, setCustomOverrides] = useState<Partial<CourseChemicalProfile>>({});
   const deferredOverrides = useDeferredValue(customOverrides);
+  const deferredAgingDay = useDeferredValue(agingDay);
   const [selectedNetaId, setSelectedNetaId] = useState<SeasonalNetaId>('oma_hon_maguro_otoro');
 
   const radar = useMemo(
@@ -73,8 +74,8 @@ export const KikisakeSommelierStudio: React.FC<KikisakeSommelierStudioProps> = m
   );
 
   const jukusei = useMemo(
-    () => evaluateJukuseiCurve(selectedNetaId, agingDay),
-    [selectedNetaId, agingDay]
+    () => evaluateJukuseiCurve(selectedNetaId, deferredAgingDay),
+    [selectedNetaId, deferredAgingDay]
   );
 
   const activeProfile: CourseChemicalProfile = {

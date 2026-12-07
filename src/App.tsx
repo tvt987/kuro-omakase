@@ -1,4 +1,22 @@
-import React, { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  createGinzaOmakaseAudioEngine,
+  type GinzaOmakaseAudioEngine,
+} from './engines/binchotanAudio';
+import {
+  getOmakaseTourStop,
+  type OmakaseTourStopId,
+} from './engines/omakaseGuidedTour';
 import {
   probeSameOriginLiveApi,
   resolveInitialApiMode,
@@ -183,7 +201,7 @@ const DeferredStudioBand: React.FC<{
           startTransition(() => setMounted(true));
         }
       },
-      { rootMargin: '550px 0px' }
+      { rootMargin: '80px 0px' }
     );
     io.observe(node);
     return () => io.disconnect();
@@ -272,6 +290,21 @@ export const App: React.FC = () => {
   const [livingDirector, setLivingDirector] = useState<OmakaseDirectorState>(() =>
     createInitialOmakaseDirectorState(true, 'welcome-tea')
   );
+  const [tourActive, setTourActive] = useState(false);
+  const [tourStopIndex, setTourStopIndex] = useState(0);
+  const [tourCommandNonce, setTourCommandNonce] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audioEngineRef = useRef<GinzaOmakaseAudioEngine | null>(null);
+
+  useEffect(() => {
+    // Instantiated muted by default: allocates ZERO AudioContext until explicit user click!
+    const engine = createGinzaOmakaseAudioEngine();
+    audioEngineRef.current = engine;
+    return () => {
+      engine.dispose();
+      audioEngineRef.current = null;
+    };
+  }, []);
 
   // Seating & Floorplan 2D <-> 3D Synchronized State
   const [reservations] = useState<ReservationRecord[]>(() => loadReservations());
@@ -436,20 +469,30 @@ export const App: React.FC = () => {
   const activeWave = SEATING_WAVES.find((w) => w.id === selectedWave) ?? SEATING_WAVES[0]!;
   const isPrivateTatami = selectedSeatIds.includes(TATAMI_SEAT_ID);
 
+  // Deferred non-urgent workbench inputs so course/pairing/slider/preset interactions stay <16ms INP
+  const deferredSeasonalMenuId = useDeferredValue(seasonalMenuId);
+  const deferredSupplementIds = useDeferredValue(supplementIds);
+  const deferredDietaryFilters = useDeferredValue(dietaryFilters);
+  const deferredPairingTierId = useDeferredValue(pairingTierId);
+  const deferredBeverageMode = useDeferredValue(beverageMode);
+  const deferredCourseOrder = useDeferredValue(activeCourseOrder);
+  const deferredAgingDay = useDeferredValue(agingDay);
+  const deferredSearProgress = useDeferredValue(searProgress);
+
   // Derived Culinary, Sommelier & Multi-Currency Pricing State
-  const activeMenu = getSeasonalMenuById(seasonalMenuId);
+  const activeMenu = getSeasonalMenuById(deferredSeasonalMenuId);
   const supplementsPerGuestVnd = useMemo(
-    () => computeSupplementsPerGuestVnd(supplementIds),
-    [supplementIds]
+    () => computeSupplementsPerGuestVnd(deferredSupplementIds),
+    [deferredSupplementIds]
   );
   const labEval = useMemo(
     () =>
       evaluatePairingAndAllergens({
-        constraints: dietaryFilters,
-        pairingTierId,
+        constraints: deferredDietaryFilters,
+        pairingTierId: deferredPairingTierId,
         guestCount: partySize,
       }),
-    [dietaryFilters, pairingTierId, partySize]
+    [deferredDietaryFilters, deferredPairingTierId, partySize]
   );
   const pricing = useMemo(
     () =>
@@ -464,14 +507,19 @@ export const App: React.FC = () => {
     [activeMenu, labEval.effectiveTier.checkoutPairingId, partySize, isPrivateTatami, supplementsPerGuestVnd]
   );
 
-  const activeCourseTelemetry = getCourseTelemetryByOrder(activeCourseOrder);
+  const activeCourseTelemetry = getCourseTelemetryByOrder(deferredCourseOrder);
   const jukuseiCourseState = useMemo(
-    () => computeJukuseiCourseState(activeCourseTelemetry.linked3dCourseId, agingDay, searProgress),
-    [activeCourseTelemetry.linked3dCourseId, agingDay, searProgress]
+    () =>
+      computeJukuseiCourseState(
+        activeCourseTelemetry.linked3dCourseId,
+        deferredAgingDay,
+        deferredSearProgress
+      ),
+    [activeCourseTelemetry.linked3dCourseId, deferredAgingDay, deferredSearProgress]
   );
   const courseRadar = useMemo(
-    () => evaluateCourseSommelierRadar(activeCourseOrder, beverageMode),
-    [activeCourseOrder, beverageMode]
+    () => evaluateCourseSommelierRadar(deferredCourseOrder, deferredBeverageMode),
+    [deferredCourseOrder, deferredBeverageMode]
   );
 
   const primaryHold = currentHoldList[0] ?? Object.values(activeHolds)[0] ?? null;
@@ -519,14 +567,26 @@ export const App: React.FC = () => {
 
   const handleSelectCourseOrder = useCallback(
     (order: number) => {
-      setActiveCourseOrder(order);
-      const tel = getCourseTelemetryByOrder(order);
-      setAgingDay(tel.optimalAgingDay);
-      const radar = evaluateCourseSommelierRadar(order, beverageMode);
-      setSakeTempC(radar.radarAxes.servingTempC);
+      startTransition(() => {
+        setActiveCourseOrder(order);
+        const tel = getCourseTelemetryByOrder(order);
+        setAgingDay(tel.optimalAgingDay);
+        const radar = evaluateCourseSommelierRadar(order, beverageMode);
+        setSakeTempC(radar.radarAxes.servingTempC);
+      });
+      audioEngineRef.current?.playCourseChange(order);
     },
     [beverageMode]
   );
+
+  const handleChangeCameraMode = useCallback((mode: GinzaCameraMode) => {
+    setTourActive(false);
+    startTransition(() => setCameraMode(mode));
+  }, []);
+
+  const handleChangeLightingMood = useCallback((mood: GinzaLightingMood) => {
+    startTransition(() => setLightingMood(mood));
+  }, []);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -539,16 +599,20 @@ export const App: React.FC = () => {
   const handleTriggerSear = useCallback(() => {
     setSearProgress((prev) => (prev >= 0.95 ? 0.25 : Math.min(1, prev + 0.32)));
     setEmberBurstNonce((n) => n + 1);
+    audioEngineRef.current?.playBinchotanSear(1.35);
   }, []);
 
   const handleSelectActivityPhase = useCallback((phase: OmakaseActivityPhaseId) => {
-    setLivingDirector((prev) => selectOmakasePhase(prev, phase, true));
-    if (phase === 'binchotan-aburi') {
-      setSearProgress((prev) => Math.max(prev, 0.72));
-      setEmberBurstNonce((n) => n + 1);
-    } else if (phase === 'otoro-slice') {
-      setActiveCourseOrder(11);
-    }
+    startTransition(() => {
+      setLivingDirector((prev) => selectOmakasePhase(prev, phase, true));
+      if (phase === 'binchotan-aburi') {
+        setSearProgress((prev) => Math.max(prev, 0.72));
+        setEmberBurstNonce((n) => n + 1);
+      } else if (phase === 'otoro-slice') {
+        setActiveCourseOrder(11);
+      }
+    });
+    audioEngineRef.current?.playPhaseTransition(phase);
   }, []);
 
   const handleToggleActivityAutoCycle = useCallback(() => {
@@ -559,6 +623,69 @@ export const App: React.FC = () => {
     setLivingDirector((prev) =>
       prev.activePhase === phase ? prev : { ...prev, activePhase: phase, phaseElapsedSec: 0 }
     );
+    audioEngineRef.current?.playPhaseTransition(phase);
+  }, []);
+
+  const handleToggleTour = useCallback(() => {
+    setTourActive((prev) => {
+      const next = !prev;
+      if (next) {
+        setTourStopIndex(0);
+        setTourCommandNonce((n) => n + 1);
+        const firstStop = getOmakaseTourStop(0);
+        startTransition(() => {
+          setLivingDirector((d) => selectOmakasePhase(d, firstStop.linkedPhase, false));
+        });
+        audioEngineRef.current?.playPhaseTransition(firstStop.linkedPhase);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSelectTourStop = useCallback((stopIndex: number) => {
+    const stop = getOmakaseTourStop(stopIndex);
+    setTourActive(true);
+    setTourStopIndex(stop.order - 1);
+    setTourCommandNonce((n) => n + 1);
+    startTransition(() => {
+      setLivingDirector((d) => selectOmakasePhase(d, stop.linkedPhase, false));
+      if (stop.linkedPhase === 'binchotan-aburi') {
+        setSearProgress((prev) => Math.max(prev, 0.72));
+        setEmberBurstNonce((n) => n + 1);
+      }
+    });
+    audioEngineRef.current?.playPhaseTransition(stop.linkedPhase);
+  }, []);
+
+  const handleTourStopAutoChange = useCallback((stopIndex: number, _stopId: OmakaseTourStopId) => {
+    const stop = getOmakaseTourStop(stopIndex);
+    setTourStopIndex(stop.order - 1);
+    startTransition(() => {
+      setLivingDirector((d) =>
+        d.activePhase === stop.linkedPhase
+          ? d
+          : { ...d, activePhase: stop.linkedPhase, phaseElapsedSec: 0 }
+      );
+      if (stop.linkedPhase === 'binchotan-aburi') {
+        setSearProgress((prev) => Math.max(prev, 0.72));
+        setEmberBurstNonce((n) => n + 1);
+      }
+    });
+    audioEngineRef.current?.playPhaseTransition(stop.linkedPhase);
+  }, []);
+
+  const handleTourCancel = useCallback(() => {
+    setTourActive(false);
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    const engine = audioEngineRef.current;
+    if (!engine) {
+      setSoundEnabled(false);
+      return;
+    }
+    const next = engine.toggle();
+    setSoundEnabled(next);
   }, []);
 
   const handleLockPrivateHold72h = useCallback(async () => {
@@ -695,9 +822,11 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const modalPaused = comparatorDrawerOpen || calligraphyDossierOpen || docsDrawerOpen;
+    audioEngineRef.current?.setExternalPaused(modalPaused);
     window.dispatchEvent(
       new CustomEvent('tvt:pause-bg-webgl', {
-        detail: { paused: comparatorDrawerOpen || calligraphyDossierOpen || docsDrawerOpen },
+        detail: { paused: modalPaused },
       })
     );
   }, [comparatorDrawerOpen, calligraphyDossierOpen, docsDrawerOpen]);
@@ -741,15 +870,24 @@ export const App: React.FC = () => {
           emberBurstNonce={emberBurstNonce}
           activityPhase={livingDirector.activePhase}
           activityAutoCycle={livingDirector.autoCycle}
+          tourActive={tourActive}
+          tourStopIndex={tourStopIndex}
+          tourCommandNonce={tourCommandNonce}
+          soundEnabled={soundEnabled}
           selectedWaveLabel={`${selectedDate} · ${activeWave.startTime}`}
           liveSeatsAvailable={liveWaveAvail.totalSeatsAvailable}
           partyTotalVnd={pricing.grandTotalVnd}
           activeHold={primaryHold}
-          onChangeCameraMode={setCameraMode}
-          onChangeLightingMood={setLightingMood}
+          onChangeCameraMode={handleChangeCameraMode}
+          onChangeLightingMood={handleChangeLightingMood}
           onSelectActivityPhase={handleSelectActivityPhase}
           onToggleActivityAutoCycle={handleToggleActivityAutoCycle}
           onAutoAdvanceActivityPhase={handleAutoAdvanceActivityPhase}
+          onToggleTour={handleToggleTour}
+          onSelectTourStop={handleSelectTourStop}
+          onTourStopAutoChange={handleTourStopAutoChange}
+          onTourCancel={handleTourCancel}
+          onToggleSound={handleToggleSound}
           onSelectSeat={handleSelect3dSeat}
           onHoverSeat={setHoveredSeatId}
           onSelectCourseOrder={handleSelectCourseOrder}
@@ -822,27 +960,31 @@ export const App: React.FC = () => {
             currency={currency}
             partySize={partySize}
             seasonalMenuId={seasonalMenuId}
-            onSelectSeasonalMenu={setSeasonalMenuId}
+            onSelectSeasonalMenu={(id) => startTransition(() => setSeasonalMenuId(id))}
             activeCourseOrder={activeCourseOrder}
             onSelectCourseOrder={handleSelectCourseOrder}
             dietaryFilters={dietaryFilters}
             onToggleDietary={(tag) =>
-              setDietaryFilters((prev) =>
-                prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]
+              startTransition(() =>
+                setDietaryFilters((prev) =>
+                  prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]
+                )
               )
             }
-            onClearDietary={() => setDietaryFilters([])}
+            onClearDietary={() => startTransition(() => setDietaryFilters([]))}
             supplementIds={supplementIds}
             onToggleSupplement={(id) =>
-              setSupplementIds((prev) =>
-                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+              startTransition(() =>
+                setSupplementIds((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                )
               )
             }
             pairingTierId={pairingTierId}
             isPrivateTatami={isPrivateTatami}
             onInspectCourseIn3D={(order) => {
               handleSelectCourseOrder(order);
-              setCameraMode('macro-plate');
+              handleChangeCameraMode('macro-plate');
               handleJumpSection('top');
             }}
           />
@@ -856,18 +998,20 @@ export const App: React.FC = () => {
             activeCourseOrder={activeCourseOrder}
             onSelectCourseOrder={handleSelectCourseOrder}
             beverageMode={beverageMode}
-            onChangeBeverageMode={setBeverageMode}
+            onChangeBeverageMode={(mode) => startTransition(() => setBeverageMode(mode))}
             pairingTierId={pairingTierId}
             onSelectPairingTier={(tier) => {
-              setPairingTierId(tier);
-              if (tier === 'kyoto_tea_flight') setBeverageMode('rare_japanese_tea');
-              else setBeverageMode('artisanal_sake');
+              startTransition(() => {
+                setPairingTierId(tier);
+                if (tier === 'kyoto_tea_flight') setBeverageMode('rare_japanese_tea');
+                else setBeverageMode('artisanal_sake');
+              });
             }}
             agingDay={agingDay}
-            onChangeAgingDay={setAgingDay}
+            onChangeAgingDay={(day) => startTransition(() => setAgingDay(day))}
             onSyncSakeTempTo3D={(temp) => {
-              setSakeTempC(temp);
-              setCameraMode('sake-cellar');
+              startTransition(() => setSakeTempC(temp));
+              handleChangeCameraMode('sake-cellar');
               handleJumpSection('top');
             }}
           />

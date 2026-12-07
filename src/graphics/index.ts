@@ -73,6 +73,9 @@ export {
 
 export {
   detectRenderTier,
+  clampShadowMapSize,
+  resolveShadowMapType,
+  shouldLoadLazyBloom,
   createScratchPool,
   clampDeltaTime,
   dampFactor,

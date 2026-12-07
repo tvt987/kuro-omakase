@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   AtelierSoftboxPMREM,
   StudioStageRuntime,
+  clampShadowMapSize,
   createArchitecturalConcretePbr,
   createArchitecturalWoodPbr,
   createBrushedMetalPbr,
@@ -11,6 +12,7 @@ import {
   createVolumetricFieldMaterial,
   dampValue,
   dampVector3,
+  resolveShadowMapType,
   updateSectionCutawayUniforms,
   updateVolumetricFieldUniforms,
   type DisposableRegistry,
@@ -38,6 +40,18 @@ import {
   type OmakaseActivityPhaseId,
   type OmakaseDirectorState,
 } from './omakaseActivityDirector';
+import {
+  advanceOmakaseTourState,
+  createInitialOmakaseTourState,
+  createTourCameraSample,
+  getOmakaseTourStop,
+  jumpToOmakaseTourStop,
+  sampleOmakaseTourCamera,
+  startOmakaseTour,
+  stopOmakaseTour,
+  type OmakaseTourState,
+  type OmakaseTourStopId,
+} from './omakaseGuidedTour';
 
 export interface GinzaSanctuarySyncState {
   readonly cameraMode: GinzaCameraMode;
@@ -53,6 +67,9 @@ export interface GinzaSanctuarySyncState {
   readonly isPaused: boolean;
   readonly activityPhase?: OmakaseActivityPhaseId;
   readonly activityAutoCycle?: boolean;
+  readonly tourActive?: boolean;
+  readonly tourStopIndex?: number;
+  readonly tourCommandNonce?: number;
 }
 
 export interface GinzaSanctuaryCallbacks {
@@ -60,6 +77,8 @@ export interface GinzaSanctuaryCallbacks {
   readonly onHoverSeat: (seatId: HinokiSeatId | null) => void;
   readonly onClickHeroPlate: () => void;
   readonly onActivityPhaseChange?: (phase: OmakaseActivityPhaseId) => void;
+  readonly onTourStopChange?: (stopIndex: number, stopId: OmakaseTourStopId) => void;
+  readonly onTourCancel?: () => void;
 }
 
 export interface GinzaSanctuaryController {
@@ -850,9 +869,7 @@ export function createGinzaSanctuary3D(
   const registry = runtime.registry;
   const renderer = runtime.renderer;
   const isSoftwareTier = runtime.renderTier === 'balanced-swiftshader';
-  if (isSoftwareTier) {
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-  }
+  renderer.shadowMap.type = resolveShadowMapType(runtime.renderTier);
 
   // Single-lobe calibrated glossy MeshStandardMaterial (0 MeshPhysicalMaterial clearcoat shader bloat!)
   const makeGlossyMaterial = (
@@ -1003,7 +1020,7 @@ export function createGinzaSanctuary3D(
   const keyDirLight = new THREE.DirectionalLight('#ffebd0', 2.25);
   keyDirLight.position.set(1.2, 4.6, 2.2);
   keyDirLight.castShadow = true;
-  const shadowSz = isSoftwareTier ? 512 : runtime.tierProfile.shadowMapSize;
+  const shadowSz = clampShadowMapSize(runtime.tierProfile.shadowMapSize, runtime.renderTier);
   keyDirLight.shadow.mapSize.set(shadowSz, shadowSz);
   keyDirLight.shadow.camera.near = 0.5;
   keyDirLight.shadow.camera.far = 16;
@@ -2300,6 +2317,16 @@ export function createGinzaSanctuary3D(
   scene.add(emberPoints);
 
   let activeEmbers: EmberParticleState[] = [];
+  let emberScratch: EmberParticleState[] = [];
+  let tourState: OmakaseTourState = createInitialOmakaseTourState();
+  const tourSample = createTourCameraSample();
+  let lastTourCommandNonce = initialState.tourCommandNonce ?? 0;
+
+  const cancelTourOnManualInput = () => {
+    if (!tourState.active) return;
+    tourState = stopOmakaseTour(tourState);
+    callbacks.onTourCancel?.();
+  };
 
   // -------------------------------------------------------------------------
   // 10. Camera Orbit, Exponential Damping & Direct 3D Raycasting
@@ -2532,6 +2559,7 @@ export function createGinzaSanctuary3D(
       lastPointerY = e.clientY;
       if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 4) {
         dragMoved = true;
+        cancelTourOnManualInput();
       }
       orbitAzimuth = Math.max(-0.85, Math.min(0.85, orbitAzimuth - dx * 0.0042));
       orbitPolar = Math.max(-0.22, Math.min(0.38, orbitPolar + dy * 0.0032));
@@ -2586,6 +2614,7 @@ export function createGinzaSanctuary3D(
     if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
     if (Math.abs(e.deltaY) < 1) return;
     e.preventDefault();
+    cancelTourOnManualInput();
     orbitZoom = Math.max(0.76, Math.min(1.32, orbitZoom + e.deltaY * 0.00055));
   };
 
@@ -2650,16 +2679,18 @@ export function createGinzaSanctuary3D(
       hearthSteam.rotation.y = elapsedSec * 0.3;
     }
 
-    // Smoothly step Binchotan sear ember particles
+    // Smoothly step Binchotan sear ember particles (zero per-frame array allocation)
     if (activeEmbers.length > 0 && stepDt > 0) {
-      const next: EmberParticleState[] = [];
-      for (const p of activeEmbers) {
-        const stepped = stepEmberParticle(p, stepDt);
+      emberScratch.length = 0;
+      for (let i = 0; i < activeEmbers.length; i += 1) {
+        const stepped = stepEmberParticle(activeEmbers[i]!, stepDt);
         if (stepped.age < stepped.maxAge) {
-          next.push(stepped);
+          emberScratch.push(stepped);
         }
       }
-      activeEmbers = next;
+      const swap = activeEmbers;
+      activeEmbers = emberScratch;
+      emberScratch = swap;
     }
     for (let i = 0; i < MAX_EMBERS; i += 1) {
       const p = activeEmbers[i];
@@ -2683,37 +2714,61 @@ export function createGinzaSanctuary3D(
     emberGeo.attributes.position!.needsUpdate = true;
     emberGeo.attributes.color!.needsUpdate = true;
 
-    // Exponential camera damping with orbit offset around target
-    const preset = getCameraPresetForState(latestState.cameraMode, latestState.activeSeatId);
-    desiredTarget.set(preset.target.x, preset.target.y, preset.target.z);
+    // 4-Stop Guided Cinematic Camera Tour (C2 smoothstep spherical glide) OR manual preset + orbit damping
+    if (tourState.active) {
+      if (stepDt > 0) {
+        const tourStep = advanceOmakaseTourState(
+          tourState,
+          stepDt,
+          isSoftwareTier ? 0.14 : 0.05
+        );
+        tourState = tourStep.state;
+        if (tourStep.stopChanged) {
+          const stopSpec = getOmakaseTourStop(tourState.stopIndex);
+          callbacks.onTourStopChange?.(tourState.stopIndex, stopSpec.id);
+        }
+      }
+      sampleOmakaseTourCamera(tourState, tourSample);
+      // C2 quintic smoothstep already encodes exact zero-jerk velocity/acceleration; apply directly with 0 double-damping lag
+      camera.position.set(tourSample.posX, tourSample.posY, tourSample.posZ);
+      currentTarget.set(tourSample.targetX, tourSample.targetY, tourSample.targetZ);
+      if (Math.abs(camera.fov - tourSample.fov) > 0.02) {
+        camera.fov = tourSample.fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(currentTarget);
+    } else {
+      const preset = getCameraPresetForState(latestState.cameraMode, latestState.activeSeatId);
+      desiredTarget.set(preset.target.x, preset.target.y, preset.target.z);
 
-    scratch.vec3A.set(
-      preset.position.x - preset.target.x,
-      preset.position.y - preset.target.y,
-      preset.position.z - preset.target.z
-    );
-    const radius = scratch.vec3A.length() * orbitZoom;
-    const baseTheta = Math.atan2(scratch.vec3A.x, scratch.vec3A.z);
-    const basePhi = Math.acos(Math.max(-0.98, Math.min(0.98, scratch.vec3A.y / Math.max(radius / orbitZoom, 0.01))));
+      scratch.vec3A.set(
+        preset.position.x - preset.target.x,
+        preset.position.y - preset.target.y,
+        preset.position.z - preset.target.z
+      );
+      const radius = scratch.vec3A.length() * orbitZoom;
+      const baseTheta = Math.atan2(scratch.vec3A.x, scratch.vec3A.z);
+      const basePhi = Math.acos(Math.max(-0.98, Math.min(0.98, scratch.vec3A.y / Math.max(radius / orbitZoom, 0.01))));
 
-    const theta = baseTheta + orbitAzimuth;
-    const phi = Math.max(0.28, Math.min(1.48, basePhi + orbitPolar));
+      const theta = baseTheta + orbitAzimuth;
+      const phi = Math.max(0.28, Math.min(1.48, basePhi + orbitPolar));
 
-    desiredPos.set(
-      desiredTarget.x + radius * Math.sin(phi) * Math.sin(theta),
-      Math.max(0.45, desiredTarget.y + radius * Math.cos(phi)),
-      desiredTarget.z + radius * Math.sin(phi) * Math.cos(theta)
-    );
-    desiredFov = preset.fov;
+      desiredPos.set(
+        desiredTarget.x + radius * Math.sin(phi) * Math.sin(theta),
+        Math.max(0.45, desiredTarget.y + radius * Math.cos(phi)),
+        desiredTarget.z + radius * Math.sin(phi) * Math.cos(theta)
+      );
+      desiredFov = preset.fov;
 
-    const dampK = 9.2;
-    dampVector3(camera.position, desiredPos, dampK, dt || 0.016);
-    dampVector3(currentTarget, desiredTarget, dampK, dt || 0.016);
-    if (Math.abs(camera.fov - desiredFov) > 0.05) {
-      camera.fov = dampValue(camera.fov, desiredFov, dampK, dt || 0.016);
-      camera.updateProjectionMatrix();
+      const dampK = 9.2;
+      dampVector3(camera.position, desiredPos, dampK, dt || 0.016);
+      dampVector3(currentTarget, desiredTarget, dampK, dt || 0.016);
+      if (Math.abs(camera.fov - desiredFov) > 0.05) {
+        camera.fov = dampValue(camera.fov, desiredFov, dampK, dt || 0.016);
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(currentTarget);
     }
-    camera.lookAt(currentTarget);
   });
 
   // Precompile shaders once & render an immediate crisp frame
@@ -2761,10 +2816,64 @@ export function createGinzaSanctuary3D(
         }
       }
       latestState = next;
+      const nextTourActive = Boolean(next.tourActive);
+      const nextTourStop = next.tourStopIndex ?? 0;
+      const nextTourNonce = next.tourCommandNonce ?? lastTourCommandNonce;
+      const tourNonceChanged = nextTourNonce !== lastTourCommandNonce;
+      if (tourNonceChanged) {
+        lastTourCommandNonce = nextTourNonce;
+      }
+
+      if (nextTourActive) {
+        const livePose = {
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          target: { x: currentTarget.x, y: currentTarget.y, z: currentTarget.z },
+          fov: camera.fov,
+        };
+        if (!tourState.active) {
+          orbitAzimuth = 0;
+          orbitPolar = 0;
+          orbitZoom = 1.0;
+          tourState = startOmakaseTour(livePose, nextTourStop, isSoftwareTier ? 0.28 : 1.05);
+          if (isSoftwareTier) {
+            const settled = advanceOmakaseTourState(tourState, 0.28, 0.3);
+            tourState = settled.state;
+            sampleOmakaseTourCamera(tourState, tourSample);
+            camera.position.set(tourSample.posX, tourSample.posY, tourSample.posZ);
+            currentTarget.set(tourSample.targetX, tourSample.targetY, tourSample.targetZ);
+            camera.fov = tourSample.fov;
+            camera.updateProjectionMatrix();
+            camera.lookAt(currentTarget);
+          }
+        } else if (tourNonceChanged || nextTourStop !== tourState.stopIndex) {
+          orbitAzimuth = 0;
+          orbitPolar = 0;
+          orbitZoom = 1.0;
+          tourState = jumpToOmakaseTourStop(
+            tourState,
+            nextTourStop,
+            livePose,
+            isSoftwareTier ? 0.28 : undefined
+          );
+          if (isSoftwareTier) {
+            const settled = advanceOmakaseTourState(tourState, 0.28, 0.3);
+            tourState = settled.state;
+            sampleOmakaseTourCamera(tourState, tourSample);
+            camera.position.set(tourSample.posX, tourSample.posY, tourSample.posZ);
+            currentTarget.set(tourSample.targetX, tourSample.targetY, tourSample.targetZ);
+            camera.fov = tourSample.fov;
+            camera.updateProjectionMatrix();
+            camera.lookAt(currentTarget);
+          }
+        }
+      } else if (tourState.active) {
+        tourState = stopOmakaseTour(tourState);
+      }
+
       if (moodChanged) {
         applyMoodLighting(next.lightingMood, next.cameraMode === 'room-cutaway');
       }
-      if (camChanged) {
+      if (camChanged && !nextTourActive) {
         orbitAzimuth = 0;
         orbitPolar = 0;
         orbitZoom = 1.0;

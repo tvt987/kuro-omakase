@@ -21,13 +21,22 @@ import {
   getOmakasePhaseSpec,
   type OmakaseActivityPhaseId,
 } from '../engines/omakaseActivityDirector';
+import {
+  OMAKASE_TOUR_STOPS,
+  getOmakaseTourStop,
+  type OmakaseTourStopId,
+} from '../engines/omakaseGuidedTour';
 import { formatMoney, type CurrencyCode } from '../engines/pricing';
 import type { Lang } from '../i18n/translations';
 import {
+  CloseIcon,
+  CompassMapIcon,
   EyePovIcon,
   FlameSearIcon,
   LockSeatIcon,
   ResetSparkIcon,
+  VolumeOffIcon,
+  VolumeOnIcon,
 } from './Icons';
 
 const HinokiCounter3DStage = lazy(() =>
@@ -51,6 +60,10 @@ export interface HeroSectionProps {
   readonly emberBurstNonce: number;
   readonly activityPhase: OmakaseActivityPhaseId;
   readonly activityAutoCycle: boolean;
+  readonly tourActive: boolean;
+  readonly tourStopIndex: number;
+  readonly tourCommandNonce: number;
+  readonly soundEnabled: boolean;
   readonly selectedWaveLabel: string;
   readonly liveSeatsAvailable: number;
   readonly partyTotalVnd: number;
@@ -60,6 +73,11 @@ export interface HeroSectionProps {
   readonly onSelectActivityPhase: (phase: OmakaseActivityPhaseId) => void;
   readonly onToggleActivityAutoCycle: () => void;
   readonly onAutoAdvanceActivityPhase: (phase: OmakaseActivityPhaseId) => void;
+  readonly onToggleTour: () => void;
+  readonly onSelectTourStop: (stopIndex: number) => void;
+  readonly onTourStopAutoChange: (stopIndex: number, stopId: OmakaseTourStopId) => void;
+  readonly onTourCancel: () => void;
+  readonly onToggleSound: () => void;
   readonly onSelectSeat: (seatId: HinokiSeatId) => void;
   readonly onHoverSeat: (seatId: HinokiSeatId | null) => void;
   readonly onSelectCourseOrder: (order: number) => void;
@@ -85,9 +103,9 @@ const LIGHTING_BUTTONS: ReadonlyArray<{
   readonly labelEn: string;
   readonly labelVi: string;
 }> = [
-  { id: 'ginza-service', labelEn: 'Ginza 18:00', labelVi: 'Ginza 18:00' },
-  { id: 'candlelight', labelEn: 'Candlelight Night', labelVi: 'Đêm Ánh Nến' },
-  { id: 'washi-daylight', labelEn: 'Washi Light', labelVi: 'Washi Sáng' },
+  { id: 'ginza-service', labelEn: 'Ginza', labelVi: 'Ginza' },
+  { id: 'candlelight', labelEn: 'Candle', labelVi: 'Nến' },
+  { id: 'washi-daylight', labelEn: 'Washi', labelVi: 'Washi' },
 ];
 
 export const HeroSection: React.FC<HeroSectionProps> = memo(({
@@ -107,6 +125,10 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
   emberBurstNonce,
   activityPhase,
   activityAutoCycle,
+  tourActive,
+  tourStopIndex,
+  tourCommandNonce,
+  soundEnabled,
   selectedWaveLabel,
   liveSeatsAvailable,
   partyTotalVnd,
@@ -116,6 +138,11 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
   onSelectActivityPhase,
   onToggleActivityAutoCycle,
   onAutoAdvanceActivityPhase,
+  onToggleTour,
+  onSelectTourStop,
+  onTourStopAutoChange,
+  onTourCancel,
+  onToggleSound,
   onSelectSeat,
   onHoverSeat,
   onSelectCourseOrder,
@@ -141,6 +168,7 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
   const acoustics = getSeatAcousticProfile(activeSeatId);
   const activeCourse = getCourseTelemetryByOrder(activeCourseOrder);
   const activePhaseSpec = getOmakasePhaseSpec(activityPhase);
+  const activeTourStop = getOmakaseTourStop(tourStopIndex);
   const seatStatusMap = new Map(seatSnapshots.map((s) => [s.seat.id, s.status]));
 
   const stepCourse = (delta: number) => {
@@ -193,6 +221,9 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
             emberBurstNonce={emberBurstNonce}
             activityPhase={activityPhase}
             activityAutoCycle={activityAutoCycle}
+            tourActive={tourActive}
+            tourStopIndex={tourStopIndex}
+            tourCommandNonce={tourCommandNonce}
             onSelectSeat={(seatId) => {
               onSelectSeat(seatId);
             }}
@@ -200,12 +231,14 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
             onClickHeroPlate={() => onChangeCameraMode('macro-plate')}
             onResetCamera={() => onChangeCameraMode('master-wide')}
             onActivityPhaseAutoChange={onAutoAdvanceActivityPhase}
+            onTourStopAutoChange={onTourStopAutoChange}
+            onTourCancel={onTourCancel}
           />
         </Suspense>
 
         {/* Unified Top HUD Strip: Left Telemetry Pill + Right Omakase Counter Living Course Bar */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
-          <div className="flex max-w-full flex-col items-start gap-1.5 sm:max-w-[390px]">
+          <div className="flex max-w-full flex-col items-start gap-1.5 sm:max-w-[420px]">
             <div className="kuro-hud-glass pointer-events-auto inline-flex max-w-full items-center gap-2 border px-2.5 py-1">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7AB896]" />
               <span className="font-mono-num truncate text-[9.5px] font-semibold tracking-[0.11em] text-[#F6F1E7] uppercase sm:whitespace-nowrap">
@@ -216,28 +249,70 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
                         : lightingMood === 'washi-daylight'
                           ? 'WASHI'
                           : 'GINZA 18:00'
-                    } · ${cameraMode.replace('-', ' ')}`
+                    } · ${tourActive ? `TOUR ${activeTourStop.indexTag}/04` : cameraMode.replace('-', ' ')}`
                   : `KISO HINOKI · ${liveSeatsAvailable}/14 OPEN · ${
                       lightingMood === 'candlelight'
                         ? 'CANDLELIGHT'
                         : lightingMood === 'washi-daylight'
                           ? 'WASHI DAY'
                           : 'GINZA 18:00'
-                    } · ${cameraMode.replace('-', ' ')}`}
+                    } · ${tourActive ? `TOUR ${activeTourStop.indexTag}/04` : cameraMode.replace('-', ' ')}`}
               </span>
             </div>
-            <div className="kuro-hud-glass pointer-events-auto hidden items-center gap-2 border px-2.5 py-1 sm:inline-flex">
-              <span className="font-jp-serif shrink-0 whitespace-nowrap text-xs text-[#D4B483]">
-                {activeCourse.nameJp}
-              </span>
-              <span className="whitespace-nowrap text-[10px] font-medium text-[#EFE6D8]">
-                {String(activeCourse.order).padStart(2, '0')}/18 ·{' '}
-                {isVi ? activeCourse.nameVi : activeCourse.nameEn}
-              </span>
-              <span className="font-mono-num hidden whitespace-nowrap text-[9px] text-[#C8BA9F] xl:inline">
-                · {selectedWaveLabel}
-              </span>
-            </div>
+            {tourActive ? (
+              <div
+                data-testid="guided-tour-banner"
+                className="kuro-hud-glass pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 border px-2.5 py-1"
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4B483]" />
+                <span className="font-mono-num truncate text-[9.5px] font-semibold tracking-[0.06em] text-[#F6F1E7]">
+                  {isVi ? activeTourStop.labelVi : activeTourStop.labelEn}
+                </span>
+                <div className="hidden items-center gap-1 sm:inline-flex" role="group" aria-label="Tour stops">
+                  {OMAKASE_TOUR_STOPS.map((stop, idx) => {
+                    const isCurStop = idx === tourStopIndex;
+                    return (
+                      <button
+                        key={stop.id}
+                        type="button"
+                        data-testid={`tour-stop-${stop.indexTag}`}
+                        aria-pressed={isCurStop}
+                        onClick={() => onSelectTourStop(idx)}
+                        className="font-mono-num cursor-pointer border px-1.5 py-0.5 text-[9px] font-semibold transition-colors"
+                        style={
+                          isCurStop
+                            ? { borderColor: '#F6F1E7', backgroundColor: '#B83B2A', color: '#F6F1E7' }
+                            : { borderColor: 'rgba(212,180,131,0.34)', color: '#E6CCA2' }
+                        }
+                      >
+                        {stop.indexTag}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={onTourCancel}
+                  aria-label={isVi ? 'Dừng Tour 3D' : 'Exit Guided Tour'}
+                  className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-[#CFC4B4] hover:text-[#F6F1E7]"
+                >
+                  <CloseIcon className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              <div className="kuro-hud-glass pointer-events-auto hidden items-center gap-2 border px-2.5 py-1 sm:inline-flex">
+                <span className="font-jp-serif shrink-0 whitespace-nowrap text-xs text-[#D4B483]">
+                  {activeCourse.nameJp}
+                </span>
+                <span className="whitespace-nowrap text-[10px] font-medium text-[#EFE6D8]">
+                  {String(activeCourse.order).padStart(2, '0')}/18 ·{' '}
+                  {isVi ? activeCourse.nameVi : activeCourse.nameEn}
+                </span>
+                <span className="font-mono-num hidden whitespace-nowrap text-[9px] text-[#C8BA9F] xl:inline">
+                  · {selectedWaveLabel}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Omakase Counter Living Course Bar (4 Interactive Phases + Auto-Cycle Toggle) */}
@@ -325,14 +400,14 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
           </div>
         </div>
 
-        {/* SLIM BOTTOM CAMERA / LIGHTING / COURSE PROGRESSION DOCK (<= 56px) */}
+        {/* SLIM BOTTOM CAMERA / TOUR / SOUND / LIGHTING / COURSE PROGRESSION DOCK */}
         <div
-          className="kuro-hud-glass absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 border px-2.5 py-2"
+          className="kuro-hud-glass absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-1.5 border px-2.5 py-2"
           data-testid="hero-bottom-dock"
         >
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Camera modes">
             {GINZA_CAMERA_PRESETS.map((preset) => {
-              const active = preset.id === cameraMode;
+              const active = !tourActive && preset.id === cameraMode;
               return (
                 <button
                   key={preset.id}
@@ -347,7 +422,7 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
                     }
                   }}
                   aria-pressed={active}
-                  className="font-mono-num cursor-pointer border px-2 py-1 text-[9.5px] font-semibold tracking-[0.06em] uppercase transition-colors"
+                  className="font-mono-num cursor-pointer border px-1.5 py-1 text-[9.5px] font-semibold tracking-[0.05em] uppercase transition-colors"
                   style={
                     active
                       ? { borderColor: '#F6F1E7', backgroundColor: '#B83B2A', color: '#F6F1E7' }
@@ -360,6 +435,78 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
             })}
           </div>
 
+          {/* Wave 19F Bilingual 4-Stop Guided Tour & Opt-In Web Audio Foley Pills */}
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label={isVi ? 'Tour 3D và Âm Thanh Ginza' : 'Guided Tour and Ginza Sound'}
+          >
+            <button
+              type="button"
+              data-testid="guided-tour-toggle"
+              aria-pressed={tourActive}
+              onClick={onToggleTour}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-2 py-1 text-[9.5px] font-semibold tracking-[0.06em] uppercase transition-colors"
+              style={
+                tourActive
+                  ? {
+                      borderColor: '#D4B483',
+                      backgroundColor: 'rgba(212,180,131,0.24)',
+                      color: '#F6F1E7',
+                    }
+                  : {
+                      borderColor: 'rgba(212,180,131,0.42)',
+                      backgroundColor: 'rgba(255,255,255,0.05)',
+                      color: '#E6CCA2',
+                    }
+              }
+            >
+              <CompassMapIcon className="h-3 w-3 shrink-0" />
+              <span>
+                {tourActive
+                  ? `Tour ${activeTourStop.indexTag}/04`
+                  : isVi
+                    ? 'Tour 3D'
+                    : 'Tour'}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="sound-foley-toggle"
+              aria-pressed={soundEnabled}
+              onClick={onToggleSound}
+              className="font-mono-num inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-2 py-1 text-[9.5px] font-semibold tracking-[0.06em] uppercase transition-colors"
+              style={
+                soundEnabled
+                  ? {
+                      borderColor: '#7AB896',
+                      backgroundColor: 'rgba(122,184,150,0.2)',
+                      color: '#D9F5E5',
+                    }
+                  : {
+                      borderColor: 'rgba(212,180,131,0.32)',
+                      backgroundColor: 'rgba(255,255,255,0.04)',
+                      color: '#CFC4B4',
+                    }
+              }
+            >
+              {soundEnabled ? (
+                <VolumeOnIcon className="h-3 w-3 shrink-0" />
+              ) : (
+                <VolumeOffIcon className="h-3 w-3 shrink-0" />
+              )}
+              <span>
+                {isVi
+                  ? soundEnabled
+                    ? 'Âm Thanh: BẬT'
+                    : 'Âm Thanh: TẮT'
+                  : soundEnabled
+                    ? 'Sound: ON'
+                    : 'Sound: OFF'}
+              </span>
+            </button>
+          </div>
+
           <div className="hidden items-center gap-1 xl:flex" role="group" aria-label="Lighting mood">
             {LIGHTING_BUTTONS.map((btn) => {
               const active = btn.id === lightingMood;
@@ -370,7 +517,7 @@ export const HeroSection: React.FC<HeroSectionProps> = memo(({
                   data-testid={`mood-${btn.id}`}
                   onClick={() => onChangeLightingMood(btn.id)}
                   aria-pressed={active}
-                  className="font-mono-num cursor-pointer border px-2 py-1 text-[9.5px] font-semibold tracking-[0.06em] uppercase transition-colors"
+                  className="font-mono-num cursor-pointer border px-1.5 py-1 text-[9.5px] font-semibold tracking-[0.05em] uppercase transition-colors"
                   style={
                     active
                       ? { borderColor: '#D4B483', backgroundColor: '#D4B483', color: '#14100C' }

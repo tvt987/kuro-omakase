@@ -11,6 +11,7 @@ import type {
   PlatingVisualStyle,
 } from '../engines/omakaseWorkbenchEngine';
 import type { OmakaseActivityPhaseId } from '../engines/omakaseActivityDirector';
+import type { OmakaseTourStopId } from '../engines/omakaseGuidedTour';
 import {
   WAVE9_STAGE_CONTROL_EVENT,
   type Wave9StageControlDetail,
@@ -32,11 +33,16 @@ export interface HinokiCounter3DStageProps {
   readonly emberBurstNonce: number;
   readonly activityPhase: OmakaseActivityPhaseId;
   readonly activityAutoCycle: boolean;
+  readonly tourActive: boolean;
+  readonly tourStopIndex: number;
+  readonly tourCommandNonce: number;
   readonly onSelectSeat: (seatId: HinokiSeatId) => void;
   readonly onHoverSeat: (seatId: HinokiSeatId | null) => void;
   readonly onClickHeroPlate: () => void;
   readonly onResetCamera: () => void;
   readonly onActivityPhaseAutoChange?: (phase: OmakaseActivityPhaseId) => void;
+  readonly onTourStopAutoChange?: (stopIndex: number, stopId: OmakaseTourStopId) => void;
+  readonly onTourCancel?: () => void;
 }
 
 export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
@@ -54,11 +60,16 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
   emberBurstNonce,
   activityPhase,
   activityAutoCycle,
+  tourActive,
+  tourStopIndex,
+  tourCommandNonce,
   onSelectSeat,
   onHoverSeat,
   onClickHeroPlate,
   onResetCamera,
   onActivityPhaseAutoChange,
+  onTourStopAutoChange,
+  onTourCancel,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<GinzaSanctuaryController | null>(null);
@@ -71,6 +82,8 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
     onClickHeroPlate,
     onResetCamera,
     onActivityPhaseAutoChange,
+    onTourStopAutoChange,
+    onTourCancel,
   });
   callbacksRef.current = {
     onSelectSeat,
@@ -78,6 +91,8 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
     onClickHeroPlate,
     onResetCamera,
     onActivityPhaseAutoChange,
+    onTourStopAutoChange,
+    onTourCancel,
   };
 
   const latestSyncRef = useRef<GinzaSanctuarySyncState>({
@@ -94,6 +109,9 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
     isPaused,
     activityPhase,
     activityAutoCycle,
+    tourActive,
+    tourStopIndex,
+    tourCommandNonce,
   });
   latestSyncRef.current = {
     cameraMode,
@@ -109,6 +127,9 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
     isPaused,
     activityPhase,
     activityAutoCycle,
+    tourActive,
+    tourStopIndex,
+    tourCommandNonce,
   };
 
   // Mount Three.js Ginza Sanctuary ONCE — NEVER unmounts across workbench/drawer switches!
@@ -123,6 +144,9 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
         onHoverSeat: (id) => callbacksRef.current.onHoverSeat(id),
         onClickHeroPlate: () => callbacksRef.current.onClickHeroPlate(),
         onActivityPhaseChange: (phase) => callbacksRef.current.onActivityPhaseAutoChange?.(phase),
+        onTourStopChange: (stopIdx, stopId) =>
+          callbacksRef.current.onTourStopAutoChange?.(stopIdx, stopId),
+        onTourCancel: () => callbacksRef.current.onTourCancel?.(),
       });
       controllerRef.current = controller;
     } catch {
@@ -151,6 +175,9 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
       isPaused,
       activityPhase,
       activityAutoCycle,
+      tourActive,
+      tourStopIndex,
+      tourCommandNonce,
     });
   }, [
     cameraMode,
@@ -166,6 +193,9 @@ export const HinokiCounter3DStage: React.FC<HinokiCounter3DStageProps> = memo(({
     isPaused,
     activityPhase,
     activityAutoCycle,
+    tourActive,
+    tourStopIndex,
+    tourCommandNonce,
   ]);
 
   // Trigger interactive Binchotan ember bursts whenever user triggers torch sear

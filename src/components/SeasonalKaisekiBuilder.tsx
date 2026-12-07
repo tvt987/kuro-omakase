@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { startTransition, useDeferredValue, useMemo, useState } from 'react';
 import type { DietaryTag } from '../engines/menu';
 import {
   COURSE_18_TELEMETRY,
@@ -60,20 +60,25 @@ export const SeasonalKaisekiBuilder: React.FC<SeasonalKaisekiBuilderProps> = ({
   const [ledgerFilter, setLedgerFilter] = useState<'all' | 'substituted'>('all');
   const isVi = lang === 'vi';
 
-  const activeMenu = getSeasonalMenuById(seasonalMenuId);
+  const deferredDietary = useDeferredValue(dietaryFilters);
+  const deferredSupplements = useDeferredValue(supplementIds);
+  const deferredMenuId = useDeferredValue(seasonalMenuId);
+  const deferredPairingTier = useDeferredValue(pairingTierId);
+
+  const activeMenu = getSeasonalMenuById(deferredMenuId);
   const supplementsPerGuestVnd = useMemo(
-    () => computeSupplementsPerGuestVnd(supplementIds),
-    [supplementIds]
+    () => computeSupplementsPerGuestVnd(deferredSupplements),
+    [deferredSupplements]
   );
 
   const labEval = useMemo(
     () =>
       evaluatePairingAndAllergens({
-        constraints: dietaryFilters,
-        pairingTierId,
+        constraints: deferredDietary,
+        pairingTierId: deferredPairingTier,
         guestCount: partySize,
       }),
-    [dietaryFilters, pairingTierId, partySize]
+    [deferredDietary, deferredPairingTier, partySize]
   );
 
   const pricing = useMemo(
@@ -199,7 +204,7 @@ export const SeasonalKaisekiBuilder: React.FC<SeasonalKaisekiBuilderProps> = ({
                 key={menu.id}
                 type="button"
                 data-testid={`seasonal-menu-${menu.id}`}
-                onClick={() => onSelectSeasonalMenu(menu.id)}
+                onClick={() => startTransition(() => onSelectSeasonalMenu(menu.id))}
                 aria-pressed={active}
                 className="washi-card flex cursor-pointer flex-col justify-between p-4 text-left transition-all"
                 style={
